@@ -9,6 +9,13 @@ export const DEFAULT_CURRENCY = "usd";
 /** The country an institution is filed under when none is given. */
 export const DEFAULT_COUNTRY = "USA";
 
+// The platform settings' defaults for the branch's own facts (the schema's column defaults).
+export const DEFAULT_TIME_ZONE = "America/Chicago";
+export const DEFAULT_PARENT_ORG_NAME = "American Society for Microbiology";
+export const DEFAULT_PARENT_ORG_URL = "https://asm.org";
+export const DEFAULT_STATE_NAME = "Texas";
+export const DEFAULT_STATE_CODE = "TX";
+
 export const SEASONS = ["spring", "fall"] as const;
 export type Season = (typeof SEASONS)[number];
 /** A meeting's address name, "spring-2027": what a new meeting's slug is made of, and the name of a meeting known only
@@ -56,7 +63,8 @@ export const EDITION_STATUS_HELP: Record<EditionStatus, string> = {
   complete: "Registration is closed. The abstracts are public.",
   archived: "Registration is closed. The abstracts are public.",
 };
-/** The years a meeting may have: from the branch's founding to well past any meeting planned. */
+/** The years a meeting may have: from the branch's founding to well past any meeting planned. The floor is a data rule,
+ * shared by the Trail and officer terms; pages state the Founding Year setting instead. */
 export const EDITION_YEAR_MIN = 1941;
 export const EDITION_YEAR_MAX = 2200;
 /** The year typed on a meeting form, or null when it is not a year a meeting may have. */

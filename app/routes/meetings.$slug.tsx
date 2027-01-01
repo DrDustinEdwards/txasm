@@ -53,11 +53,15 @@ export function meta({ matches, location, loaderData }: Route.MetaArgs) {
 // One meeting's page: its dates and place, and everything there is to read from it. The Meetings page lists them all;
 // the next meeting's page is Registration Information, and a meeting after the next one shows its own here.
 export async function loader({ context, params }: Route.LoaderArgs) {
-  const da = getDataAccess(context.get(cloudflareContext).env);
+  const { env } = context.get(cloudflareContext);
+  const da = getDataAccess(env);
   // A test meeting the guard let this visitor into has no archive entry: its page is its registration information, which
   // leads to registering, submitting, its program and its abstracts.
   const information = async (isTest: boolean) => ({
-    info: { isTest, ...(await registrationInfo(da, await da.editions.get(params.slug), null)) },
+    info: {
+      isTest,
+      ...(await registrationInfo(da, env, await da.editions.get(params.slug), null)),
+    },
     meeting: null,
     contents: null,
   });

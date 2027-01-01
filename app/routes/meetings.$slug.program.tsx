@@ -88,7 +88,12 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   };
 }
 
-const TIME = { style: "time", zone: MEETING_ZONE } as const;
+const TIME = {
+  style: "time",
+  get zone() {
+    return MEETING_ZONE;
+  },
+} as const;
 // A talk, poster or "other" says nothing as a label; the label is for the kinds that inform.
 const PLAIN_KINDS = new Set(["talk", "poster", "other"]);
 

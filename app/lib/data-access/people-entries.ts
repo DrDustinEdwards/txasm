@@ -1,14 +1,23 @@
 // The printed rows matching reads (people-match.ts), each as an entry: its name, and the institution printed beside it.
 // Officers, award recipients, mentors and rows of who served; abstract authors; and the lines of the membership list.
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import * as schema from "../../db/schema";
 import type { DB } from "./core";
 import { LINKABLE_STATUSES } from "./people-coauthors";
 import { normalizeName } from "./people-names";
 import { onFile } from "./people-find";
 import { inRealMeeting } from "./real-only";
+import { announced } from "./program-model";
 
-export type Source = "officer" | "award" | "mentor" | "author" | "served" | "member";
+export type Source =
+  | "officer"
+  | "award"
+  | "mentor"
+  | "author"
+  | "served"
+  | "speaker"
+  | "moderator"
+  | "member";
 
 export interface Entry {
   source: Source;
@@ -66,17 +75,27 @@ export async function officerEntries(db: DB): Promise<Entry[]> {
     })
     .from(schema.awardRecipient)
     .where(inRealMeeting(schema.awardRecipient.editionId));
-  // Rows of who served at a meeting (meeting_role) that no email linked.
-  const served = await db
-    .select({
-      id: schema.meetingRole.id,
-      name: schema.meetingRole.name,
-      institution: schema.meetingRole.institution,
-    })
-    .from(schema.meetingRole)
-    .where(and(inRealMeeting(schema.meetingRole.editionId), isNull(schema.meetingRole.personId)));
+  // Rows of who served at a meeting (meeting_role) that no email linked, and the program's speakers and moderators.
+  const { invitedSpeaker: speaker, programSession: session } = schema;
+  const [served, speakers, moderators] = await Promise.all([
+    db
+      .select({
+        id: schema.meetingRole.id,
+        name: schema.meetingRole.name,
+        institution: schema.meetingRole.institution,
+      })
+      .from(schema.meetingRole)
+      .where(and(inRealMeeting(schema.meetingRole.editionId), isNull(schema.meetingRole.personId))),
+    db
+      .select({ id: speaker.id, name: speaker.name, institution: speaker.affiliation })
+      .from(speaker)
+      .where(unlinkedSpeakers),
+    db.select({ id: session.id, name: session.moderator }).from(session).where(unlinkedModerators),
+  ]);
   const out: (Entry | null)[] = [];
   for (const r of served) out.push(entry("served", r.id, r.name, r.institution));
+  for (const r of speakers) out.push(entry("speaker", r.id, r.name, r.institution));
+  for (const r of moderators) out.push(entry("moderator", r.id, r.name, null));
   for (const r of officers) out.push(entry("officer", r.id, r.name, r.institution));
   for (const r of awards) {
     if (!r.personId) out.push(entry("award", r.id, r.name, r.institution));
@@ -85,6 +104,38 @@ export async function officerEntries(db: DB): Promise<Entry[]> {
   }
   return out.filter((e): e is Entry => e !== null);
 }
+
+/** The speakers and moderators the program names that point at no person yet. One only invited or declined is left out. */
+const unlinkedSpeakers = and(
+  inRealMeeting(schema.invitedSpeaker.editionId),
+  isNull(schema.invitedSpeaker.personId),
+  announced(schema.invitedSpeaker.invitation),
+);
+const unlinkedModerators = and(
+  inRealMeeting(schema.programSession.editionId),
+  isNull(schema.programSession.moderatorPersonId),
+  isNotNull(schema.programSession.moderator),
+  announced(schema.programSession.moderatorInvitation),
+);
+
+/** Every name on a row of who served, a speaker or a moderator that points at no person: one read, for counting. */
+export const unlinkedServedNames = (db: DB) =>
+  db
+    .select({ name: schema.meetingRole.name })
+    .from(schema.meetingRole)
+    .where(and(inRealMeeting(schema.meetingRole.editionId), isNull(schema.meetingRole.personId)))
+    .union(
+      db
+        .select({ name: schema.invitedSpeaker.name })
+        .from(schema.invitedSpeaker)
+        .where(unlinkedSpeakers),
+    )
+    .union(
+      db
+        .select({ name: sql<string>`${schema.programSession.moderator}` })
+        .from(schema.programSession)
+        .where(unlinkedModerators),
+    );
 
 // An author's institution is the first affiliation printed for them.
 export async function authorEntries(db: DB): Promise<Entry[]> {

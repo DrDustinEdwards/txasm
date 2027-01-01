@@ -3,17 +3,19 @@ import { SIGN_IN_PATH } from "@dustinedwards/site-runtime/sign-in-path";
 import { redirect } from "react-router";
 import type { getAuth } from "./auth.server";
 
-// The name on the account, kept by Better Auth. A name already printed on an abstract or registration stays as it was.
+// The name on the account, kept by Better Auth, and on the person's record (`record`). A name already printed on an abstract or registration stays as it was.
 export async function saveName(
   auth: Awaited<ReturnType<typeof getAuth>>,
   request: Request,
   raw: string,
+  record: (name: string) => Promise<void>,
 ) {
   const name = raw.trim().replace(/\s+/g, " ");
   const refuse = (text: string) => ({ fieldErrors: [{ id: "account-name", text }] });
   if (!name) return refuse("Enter a name.");
   if (name.length > 80) return refuse("Keep the name under 80 characters.");
   await auth.api.updateUser({ headers: request.headers, body: { name } });
+  await record(name);
   return { nameSaved: "Name saved." };
 }
 

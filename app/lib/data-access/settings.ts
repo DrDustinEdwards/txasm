@@ -1,6 +1,17 @@
 import { eq } from "drizzle-orm";
 import * as schema from "../../db/schema";
-import { DEFAULT_ACTIVE_MONTHS, DEFAULT_WORD_LIMIT, WORD_LIMIT_MAX } from "../vocab";
+import {
+  DEFAULT_ACTIVE_MONTHS,
+  DEFAULT_PARENT_ORG_NAME,
+  DEFAULT_PARENT_ORG_URL,
+  DEFAULT_STATE_CODE,
+  DEFAULT_STATE_NAME,
+  DEFAULT_TIME_ZONE,
+  DEFAULT_WORD_LIMIT,
+  WORD_LIMIT_MAX,
+} from "../vocab";
+import { setOrganization } from "../brand";
+import { setMeetingZone } from "../format";
 import { type Actor, type DB, FieldErrors, ForbiddenError, isAdmin, ValidationError } from "./core";
 import type { FieldError } from "../field-errors";
 import type { FooterLink } from "../footer-links";
@@ -28,6 +39,14 @@ export interface PlatformSettings {
   deletedRecordYears: number;
   /** Whether the public Meetings page draws its chart of accepted abstracts per meeting. */
   showArchiveCharts: boolean;
+  /** The one IANA zone of every meeting's times. */
+  timeZone: string;
+  /** The society the branch belongs to. */
+  parentOrgName: string;
+  parentOrgUrl: string;
+  /** The branch's state, and its two letters as a city is written ("Houston, TX"). */
+  stateName: string;
+  stateCode: string;
 }
 
 export interface PlatformSettingsPatch {
@@ -44,6 +63,12 @@ export interface PlatformSettingsPatch {
   refundsEndAtEarlyDeadline?: boolean;
   deletedRecordYears?: number;
   showArchiveCharts?: boolean;
+  /** Each of these five: empty goes back to its default. */
+  timeZone?: string;
+  parentOrgName?: string;
+  parentOrgUrl?: string;
+  stateName?: string;
+  stateCode?: string;
   /** When the settings the form showed were last saved (ms), 0 for never; a newer save is refused. */
   basedOn?: number;
 }
@@ -81,6 +106,16 @@ const cleanFooterLinks = (links: FooterLink[]): FooterLink[] =>
     .map((link) => ({ label: link.label.trim(), url: link.url.trim() }))
     .filter((link) => link.label && link.url);
 
+/** The zone as Intl spells it ("America/Chicago"), or null: a place name only, never "CST" or an offset. */
+function ianaZone(value: string): string | null {
+  if (!value.includes("/") && value !== "UTC") return null;
+  try {
+    return new Intl.DateTimeFormat("en-US", { timeZone: value }).resolvedOptions().timeZone;
+  } catch {
+    return null;
+  }
+}
+
 export function resolveSettings(
   row: Omit<typeof schema.platformSettings.$inferSelect, "id" | "createdAt" | "updatedAt">,
 ): PlatformSettings {
@@ -98,6 +133,11 @@ export function resolveSettings(
     refundsEndAtEarlyDeadline: row.refundsEndAtEarlyDeadline,
     deletedRecordYears: row.deletedRecordYears,
     showArchiveCharts: row.showArchiveCharts,
+    timeZone: row.timeZone,
+    parentOrgName: row.parentOrgName,
+    parentOrgUrl: row.parentOrgUrl,
+    stateName: row.stateName,
+    stateCode: row.stateCode,
   };
 }
 
@@ -108,7 +148,7 @@ export function createSettings(db: DB) {
         where: eq(schema.platformSettings.id, PLATFORM_SETTINGS_ID),
       });
       // Before an admin first saves (or the seed script runs), the blank identity and the named defaults.
-      return resolveSettings(
+      const settings = resolveSettings(
         existing ?? {
           orgName: null,
           shortName: null,
@@ -126,8 +166,17 @@ export function createSettings(db: DB) {
           refundsEndAtEarlyDeadline: true,
           deletedRecordYears: DEFAULT_DELETED_RECORD_YEARS,
           showArchiveCharts: true,
+          timeZone: DEFAULT_TIME_ZONE,
+          parentOrgName: DEFAULT_PARENT_ORG_NAME,
+          parentOrgUrl: DEFAULT_PARENT_ORG_URL,
+          stateName: DEFAULT_STATE_NAME,
+          stateCode: DEFAULT_STATE_CODE,
         },
       );
+      // One site-wide value, the same for every request, so every read puts it where the formatters look.
+      setMeetingZone(settings.timeZone);
+      setOrganization(settings);
+      return settings;
     },
 
     async savedAt(): Promise<number> {
@@ -195,6 +244,37 @@ export function createSettings(db: DB) {
         set.refundsEndAtEarlyDeadline = patch.refundsEndAtEarlyDeadline;
       }
       if (patch.showArchiveCharts !== undefined) set.showArchiveCharts = patch.showArchiveCharts;
+      const fact = (
+        key: "timeZone" | "parentOrgName" | "parentOrgUrl" | "stateName" | "stateCode",
+        fallback: string,
+        read: (value: string) => string | null = (value) => value,
+        refusal = "",
+      ) => {
+        if (patch[key] === undefined) return;
+        const value = read(patch[key].trim() || fallback);
+        if (value === null) errors.push({ id: key, text: refusal });
+        else set[key] = value;
+      };
+      fact(
+        "timeZone",
+        DEFAULT_TIME_ZONE,
+        ianaZone,
+        "Enter a time zone name such as America/Chicago.",
+      );
+      fact("parentOrgName", DEFAULT_PARENT_ORG_NAME);
+      fact(
+        "parentOrgUrl",
+        DEFAULT_PARENT_ORG_URL,
+        (url) => (isHttpUrl(url) ? url : null),
+        "Enter the whole web address, starting with https://.",
+      );
+      fact("stateName", DEFAULT_STATE_NAME);
+      fact(
+        "stateCode",
+        DEFAULT_STATE_CODE,
+        (code) => (/^[a-z]{2}$/i.test(code) ? code.toUpperCase() : null),
+        "Enter the state's two letters, such as TX.",
+      );
       if (errors.length > 0) throw new FieldErrors(errors);
 
       if (Object.keys(set).length > 0) {

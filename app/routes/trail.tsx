@@ -7,6 +7,7 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
 import { pageHead, siteNameOf } from "~/lib/site-meta";
 import { PAGES } from "~/lib/page-names";
+import { STATE_NAME } from "~/lib/brand";
 import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { meetingHrefs, meetingLabel } from "~/lib/trail";
 import { TrailMap } from "~/components/trail-map";
@@ -19,7 +20,7 @@ export function meta({ matches }: Route.MetaArgs) {
   return pageHead(matches, {
     path: PAGES.trail.path,
     name: PAGES.trail.name,
-    description: `Every host city of the ${siteNameOf(matches)} meetings, and the national meetings held in Texas.`,
+    description: `Every host city of the ${siteNameOf(matches)} meetings, and the national meetings held in ${STATE_NAME}.`,
   });
 }
 
@@ -106,7 +107,7 @@ export default function Trail({ loaderData }: Route.ComponentProps) {
         </Title>
         <nav aria-label="On this page" className="page-jump">
           <a href="#meetings-heading">Branch Meetings</a>
-          <a href="#national-heading">National Meetings in Texas</a>
+          <a href="#national-heading">National Meetings in {STATE_NAME}</a>
         </nav>
       </Stack>
 
@@ -154,7 +155,7 @@ export default function Trail({ loaderData }: Route.ComponentProps) {
 
       <Stack as="section" gap={3} aria-labelledby="national-heading">
         <Title as="h2" id="national-heading" size={4}>
-          National Meetings in Texas
+          National Meetings in {STATE_NAME}
         </Title>
         <ul className="trail-meetings trail-national">
           {national.map((n) => (

@@ -5,7 +5,7 @@
 import { escapeHtml } from "@dustinedwards/site-runtime/html";
 import { formatMoney } from "@dustinedwards/site-runtime/money";
 import { formatDate } from "capsomer/behavior/time";
-import { DATE_MEDIUM, formatDeadline } from "./format";
+import { DATE_MEDIUM, refundSentence } from "./format";
 import { PRINT_LOGO, printPage } from "./print-page";
 import { PAPER } from "./paper";
 import { lineItems } from "./registration-lines";
@@ -182,9 +182,7 @@ export function renderReceipt(data: ReceiptData): string {
       : ""
   }
   ${
-    reg.noRefundAfter
-      ? `<p class="muted">Registration fees are not refunded after ${escapeHtml(formatDeadline(reg.noRefundAfter) ?? "")}.</p>`
-      : ""
+    reg.noRefundAfter ? `<p class="muted">${escapeHtml(refundSentence(reg.noRefundAfter))}</p>` : ""
   }
 </section>`;
   return printPage({

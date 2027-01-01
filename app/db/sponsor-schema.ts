@@ -1,5 +1,6 @@
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { type AnySQLiteColumn, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { createdAt, edition, pk, updatedAt } from "./schema";
+import { person } from "./people-schema";
 
 // A meeting's sponsors, as its public page lists them.
 export const sponsor = sqliteTable(
@@ -29,6 +30,10 @@ export const invitedSpeaker = sqliteTable(
       .notNull()
       .references(() => edition.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
+    // The person behind the name, as on meeting_role: their record reads the speaker from this row.
+    personId: text("person_id").references((): AnySQLiteColumn => person.id, {
+      onDelete: "set null",
+    }),
     affiliation: text("affiliation"),
     role: text("role", {
       enum: ["keynote", "goldschmidt_lecture", "award_lecture", "career", "other"],

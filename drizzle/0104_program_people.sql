@@ -1,0 +1,2 @@
+ALTER TABLE `program_session` ADD `moderator_person_id` text REFERENCES person(id) ON DELETE SET NULL;--> statement-breakpoint
+ALTER TABLE `invited_speaker` ADD `person_id` text REFERENCES person(id) ON DELETE SET NULL;

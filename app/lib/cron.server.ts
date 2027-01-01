@@ -82,6 +82,8 @@ export function cronJobs(env: Env): Record<string, CronJob[]> {
         run: async () => {
           const provider = paymentProvider(env);
           if (!provider) return;
+          // The mail it sends states times in the settings' zone, which reading them puts in place.
+          await getDataAccess(env).settings.get();
           const counts = await reconcileOpenPayments(
             getPaymentEvents(env),
             provider,

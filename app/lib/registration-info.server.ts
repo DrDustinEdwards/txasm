@@ -7,6 +7,8 @@ import type { PublishedPage } from "./data-access/pages";
 import { getDataAccess, refundsEndAt, registrationWindow, submissionWindow } from "./data-access";
 import { publicEditionSummary } from "./data-access/public-abstracts";
 import { abstractsArePublic } from "./data-access/program-model";
+import { publicTimeline } from "./meeting-timeline";
+import { onlinePayLabel } from "./payments/checkout.server";
 import { centralDay, formatDeadline } from "./format";
 import { registrationClosedLine, submissionClosedLine } from "./window-notices";
 
@@ -39,16 +41,39 @@ const priceLine = (fee: Fee) => ({
   earlyUntil: fee.earlyAmountCents !== null ? fee.earlyUntil : null,
 });
 
+/**
+ * What the home page and Registration Information both say of a meeting, from its row and its fees: the public dates,
+ * and what registering costs while it is open (the Event's offers).
+ */
+export function publicFacts(edition: Edition, fees: Fee[]) {
+  const attendance = fees.filter((fee) => fee.kind === "attendance");
+  return {
+    keyDates: publicTimeline(edition, fees),
+    offers:
+      registrationWindow(edition) === "open"
+        ? attendance.map((fee) => ({
+            name: fee.label,
+            amountCents: fee.priceCents,
+            currency: fee.currency,
+            full: fee.full,
+          }))
+        : [],
+  };
+}
+
 export async function registrationInfo(
   da: ReturnType<typeof getDataAccess>,
+  env: Env,
   edition: Edition,
   preview: { slug: string; page: PublishedPage } | null,
 ) {
   const slug = registrationPageSlug(edition);
-  const [page, settings, allFees] = await Promise.all([
+  const [page, settings, allFees, topics, awards] = await Promise.all([
     preview?.slug === slug ? preview.page : da.pages.published(slug),
     da.settings.get(),
     da.registrationCategories.listOpen(edition.id),
+    da.abstractCategories.listForSubmission(edition.id),
+    da.awards.listAll(),
   ]);
   const fees = allFees.filter((fee) => fee.kind === "attendance");
   // Registration is open only with a fee to pick: a meeting opened before its fees are set is "not open yet".
@@ -62,6 +87,16 @@ export async function registrationInfo(
     page: page ? { ...page, html: questionsAsAccordion(page.html) } : page,
     meeting: {
       ...publicEditionSummary(edition),
+      ...publicFacts(edition, allFees),
+      paymentInstructions: edition.paymentInstructions,
+      // Online payment as the register page offers it; null when none is set up or nothing costs money.
+      payOnline: allFees.some((fee) => fee.priceCents > 0)
+        ? onlinePayLabel(env, edition.isTest)
+        : null,
+      topics: topics.map((topic) => topic.name),
+      studentAwards: awards
+        .filter((award) => award.forStudents)
+        .map((award) => ({ id: award.id, name: award.name })),
       calendarHref:
         lastDay && centralDay(lastDay) >= centralDay(new Date())
           ? `/meetings/${edition.slug}/calendar.ics`

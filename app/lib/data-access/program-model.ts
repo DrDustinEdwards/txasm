@@ -29,6 +29,8 @@ export interface ProgramSessionInput {
   location?: string | null;
   moderator?: string | null;
   moderatorInvitation?: Invitation | null;
+  /** Links the moderator to the person on file with this address; the address is not kept. */
+  moderatorEmail?: string | null;
 }
 
 export interface ProgramSessionPatch {
@@ -39,6 +41,7 @@ export interface ProgramSessionPatch {
   location?: string | null;
   moderator?: string | null;
   moderatorInvitation?: Invitation | null;
+  moderatorEmail?: string | null;
 }
 
 export function assertKind(kind: string): ProgramItemKind {
@@ -304,8 +307,11 @@ export async function acceptedAbstractsInBookOrder(
 // only invited, or after declining. The slot keeps its kind label ("Invited speaker") until then.
 const isAnnounced = (invitation: Invitation | null) =>
   invitation === null || invitation === "confirmed";
-const announced = (column: typeof schema.invitedSpeaker.invitation) =>
-  or(isNull(column), eq(column, "confirmed"));
+export const announced = (
+  column:
+    | typeof schema.invitedSpeaker.invitation
+    | typeof schema.programSession.moderatorInvitation,
+) => or(isNull(column), eq(column, "confirmed"));
 
 type Invited = { name: string | null; invitation: Invitation | null };
 /** The status to save with a speaker's or a moderator's name. It belongs to the person: under a new name a status sent

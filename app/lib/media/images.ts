@@ -15,7 +15,9 @@ export const MEDIA_PREFIX = "media/";
  * site, or txasm.org's own absolute URL, is the key media/<path>, read as the /media route reads it.
  */
 export const MEDIA_ADDRESS: AddressOptions = {
-  origins: [SITE_ORIGIN],
+  get origins() {
+    return [SITE_ORIGIN];
+  },
   keyPrefix: MEDIA_PREFIX,
   within: MEDIA_PREFIX,
 };

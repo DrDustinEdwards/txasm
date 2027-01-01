@@ -1,9 +1,5 @@
-import {
-  DEFAULT_WORD_LIMIT,
-  EDITION_STATUSES,
-  EDITION_STATUS_LABELS,
-  type EditionStatus,
-} from "../vocab";
+import { MEETING_ZONE_NAME } from "../format";
+import { EDITION_STATUSES, EDITION_STATUS_LABELS, type EditionStatus } from "../vocab";
 import { AREA_NAMES, HOME, SETTINGS, type FeatureSection } from "./types";
 
 const stage = (name: EditionStatus) => EDITION_STATUS_LABELS[name];
@@ -149,7 +145,9 @@ export const MEETING_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Venue and Dates",
-        text: "Set the venue, address, city, start, and end. Every date and time is Central time.",
+        get text() {
+          return `Set the venue, address, city, start, and end. Every date and time is ${MEETING_ZONE_NAME}.`;
+        },
         tag: "Officers",
         page: "settings",
       },
@@ -161,7 +159,7 @@ export const MEETING_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Word Limit",
-        text: `A meeting can set its own abstract word limit. Without one, the default is ${DEFAULT_WORD_LIMIT} words.`,
+        text: "A meeting can set its own abstract word limit. Without one, the site's default applies.",
         tag: "Officers",
         page: "settings",
       },
@@ -234,7 +232,7 @@ export const MEETING_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Who Served",
-        text: "Record the organizers, local hosts, program chairs, reviewers, judges, moderators, and speakers.",
+        text: "Record the organizers, local hosts, program chairs, reviewers, and judges. Speakers and moderators come from Speakers and Program.",
         tag: "Chairs",
         page: "served",
       },

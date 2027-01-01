@@ -111,6 +111,7 @@ function readInput(form: FormData) {
     talkTitle: String(form.get("talkTitle") ?? ""),
     bio: String(form.get("bio") ?? ""),
     sortOrder: parseSortOrder(form.get("sortOrder")),
+    email: String(form.get("email") ?? ""),
   };
 }
 
@@ -145,6 +146,14 @@ function SpeakerFields({ speaker, errors }: { speaker?: Speaker; errors: FieldEr
         required
         defaultValue={speaker?.name ?? ""}
         error={errorFor(errors, nameId)}
+      />
+      <TextField
+        id={`email-${idBase}`}
+        label="Email for Their Record"
+        name="email"
+        type="email"
+        autoComplete="off"
+        help="Links them to the person on file with this address. It is not stored."
       />
       <TextField
         id={`affiliation-${idBase}`}

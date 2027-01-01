@@ -10,8 +10,8 @@ import {
   firstOrNotFound,
   ValidationError,
 } from "./core";
-import { heldEditionMeetings } from "../trail";
-import { SEASONS, type Season } from "../vocab";
+import { heldEditionMeetings, withEditionPlaces } from "../trail";
+import { EDITION_YEAR_MIN, SEASONS, type Season } from "../vocab";
 import { realMeeting } from "./real-only";
 
 export interface TrailCityInput {
@@ -50,8 +50,8 @@ function validateCity(input: TrailCityInput) {
 }
 
 function validateMeeting(input: TrailMeetingInput) {
-  if (!Number.isInteger(input.year) || input.year < 1941 || input.year > 2100) {
-    throw new ValidationError("Year is a four-digit year from 1941.");
+  if (!Number.isInteger(input.year) || input.year < EDITION_YEAR_MIN || input.year > 2100) {
+    throw new ValidationError(`Year is a four-digit year from ${EDITION_YEAR_MIN}.`);
   }
   if (!SEASONS.includes(input.season)) throw new ValidationError("Choose spring or fall.");
   const noteHref = clean(input.noteHref);
@@ -100,7 +100,8 @@ export function createTrail(db: DB) {
     );
   }
 
-  // The trail's own rows, then the held meetings of the editions that have no row of theirs (lib/trail.ts).
+  // The trail's own rows, each placed where its edition says when there is one, then the held meetings of the editions
+  // that have no row of theirs (lib/trail.ts).
   async function meetings() {
     const [stored, cityRows, editions] = await Promise.all([
       storedMeetings(),
@@ -120,7 +121,7 @@ export function createTrail(db: DB) {
     ]);
     const derived = heldEditionMeetings(editions, stored, cityRows, new Date());
     // Newest first; within a year the fall meeting comes before the spring one.
-    return [...stored, ...derived].sort(
+    return [...withEditionPlaces(stored, editions, cityRows), ...derived].sort(
       (a, b) => b.year - a.year || (a.season < b.season ? -1 : a.season > b.season ? 1 : 0),
     );
   }
@@ -138,7 +139,7 @@ export function createTrail(db: DB) {
     },
 
     // Public: the Trail page and its map.
-    // `stored` leaves out the meetings read from editions: the admin edits only the trail's own rows.
+    // `stored` is the trail's own rows as saved, with nothing read from editions: what the admin edits.
     async getPage({ stored = false }: { stored?: boolean } = {}) {
       const [cityRows, meetingRows] = await Promise.all([
         cities(),

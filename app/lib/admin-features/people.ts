@@ -1,3 +1,4 @@
+import { STATE_NAME } from "../brand";
 import { DEFAULT_ACTIVE_MONTHS } from "../vocab";
 import { ACCOUNT, AREA_NAMES, SETTINGS, type FeatureSection } from "./types";
 
@@ -155,7 +156,9 @@ export const PEOPLE_SECTIONS: FeatureSection[] = [
       },
       {
         name: "The Trail",
-        text: "Keep each meeting's year, season, and host city, and the national meetings held in Texas.",
+        get text() {
+          return `Keep each meeting's year, season, and host city, and the national meetings held in ${STATE_NAME}.`;
+        },
         tag: "Officers",
         to: "/admin/trail",
         label: "Trail",

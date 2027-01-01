@@ -1,3 +1,4 @@
+import { STATE_CODE } from "./brand";
 import { SEASON_LABELS, type Season } from "./vocab";
 import {
   documentOnlyMeetings,
@@ -141,13 +142,13 @@ export interface TrailRow {
   cityRegion: string | null;
 }
 
-/** An edition's "Houston, TX" as the trail's city: Texas is the default region (stored as none), others name theirs. */
+/** An edition's "Houston, TX" as the trail's city: the home state (a setting) is stored as none, others name theirs. */
 function matchCity<C extends { id: string; name: string; region: string | null }>(
   text: string,
   cities: readonly C[],
 ): C | null {
   const [name = "", state = ""] = text.split(",").map((part) => part.trim());
-  const region = !state || state.toUpperCase() === "TX" ? null : state.toLowerCase();
+  const region = !state || state.toUpperCase() === STATE_CODE ? null : state.toLowerCase();
   return (
     cities.find(
       (c) =>
@@ -156,10 +157,55 @@ function matchCity<C extends { id: string; name: string; region: string | null }
   );
 }
 
+/** An edition's city text as a Trail row's place; a city that says "virtual" is a virtual meeting with no host city. */
+function editionPlace(
+  city: string,
+  cities: ReadonlyArray<{ id: string; name: string; region: string | null }>,
+) {
+  const virtual = isVirtualPlace(city);
+  const match = virtual ? null : matchCity(city, cities);
+  return {
+    virtual,
+    cityId: match?.id ?? null,
+    cityName: match?.name ?? (virtual ? null : city),
+    cityRegion: match?.region ?? null,
+  };
+}
+
+/**
+ * The trail's rows with each place read from the edition of the same year and season, when that edition is not a draft
+ * and names a city; otherwise the row's own place stands. The note is always the row's, and a "no meeting" row is left
+ * as it is. An edition records no virtual flag, so the row's flag (and a virtual meeting's host city, when the edition
+ * says only "Virtual") is kept.
+ */
+export function withEditionPlaces(
+  trail: readonly TrailRow[],
+  editions: ReadonlyArray<{
+    year: number;
+    season: "spring" | "fall";
+    status: string;
+    city: string | null;
+  }>,
+  cities: ReadonlyArray<{ id: string; name: string; region: string | null }>,
+): TrailRow[] {
+  const named = new Map(
+    editions
+      .filter((e) => e.status !== "draft" && e.city?.trim())
+      .map((e) => [`${e.year}-${e.season}`, e.city!.trim()]),
+  );
+  return trail.map((row) => {
+    const city = named.get(`${row.year}-${row.season}`);
+    if (!city || row.noMeeting) return row;
+    const place = editionPlace(city, cities);
+    if (place.virtual && row.virtual) return row;
+    return { ...row, ...place, virtual: row.virtual || place.virtual };
+  });
+}
+
 /**
  * The meetings the editions say were held that the trail has no row for, so a meeting needs no hand-made trail row. An
- * edition counts when it is not a draft, its end (else start) has passed and it names a city. The trail's own row for the
- * same year and season wins, so nothing is counted twice. A city is matched to a trail city by name and state ("Houston,
+ * edition counts when it is not a draft, its end (else start) has passed and it names a city. One with a trail row for
+ * the same year and season is left to that row (withEditionPlaces), so nothing is counted twice. A city is matched to a trail city by name and state ("Houston,
  * TX" is the city "Houston" with no region); with no match the meeting still counts, shown by its city text but not on
  * the map or in the meetings list. A city that says "virtual" is a virtual meeting with no host city.
  */
@@ -184,19 +230,14 @@ export function heldEditionMeetings(
     const city = e.city?.trim();
     if (e.status === "draft" || !city || !end || end.getTime() >= now.getTime()) continue;
     if (has.has(`${e.year}-${e.season}`)) continue;
-    const virtual = isVirtualPlace(city);
-    const match = virtual ? null : matchCity(city, cities);
     rows.push({
       id: `edition:${e.id}`,
       year: e.year,
       season: e.season,
-      cityId: match?.id ?? null,
-      virtual,
       noMeeting: false,
       note: null,
       noteHref: null,
-      cityName: match?.name ?? (virtual ? null : city),
-      cityRegion: match?.region ?? null,
+      ...editionPlace(city, cities),
     });
   }
   return rows;

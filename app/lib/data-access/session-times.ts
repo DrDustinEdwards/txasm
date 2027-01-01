@@ -1,6 +1,6 @@
 // The times typed on the program, in Central, as the moments D1 stores, and the rules a session's times keep.
 import { fromDateTimeLocal, toDateTimeLocal } from "capsomer/behavior/field";
-import { centralDay, MEETING_ZONE } from "../format";
+import { centralDay, MEETING_ZONE, MEETING_ZONE_NAME } from "../format";
 import { sessionDay } from "../session-clock";
 import { ValidationError } from "./core";
 
@@ -11,7 +11,7 @@ export function centralMoment(typed: string): Date {
   if (!moment) throw new ValidationError("Enter a valid date and time.");
   if (toDateTimeLocal(moment, MEETING_ZONE) !== typed.slice(0, 16)) {
     throw new ValidationError(
-      "That time does not exist in Texas: the clocks skip from 2:00 AM to 3:00 AM that day. Choose another time.",
+      `That time does not exist in ${MEETING_ZONE_NAME}: the clocks skip from 2:00 AM to 3:00 AM that day. Choose another time.`,
     );
   }
   return moment;

@@ -23,7 +23,8 @@ export const headers: Route.HeadersFunction = ({ errorHeaders }) =>
 // old address's redirect, a 410 or a 404.
 export async function loader({ context, params, request }: Route.LoaderArgs) {
   const slug = editionSlugOfRegistration(params.page);
-  const da = getDataAccess(context.get(cloudflareContext).env);
+  const { env } = context.get(cloudflareContext);
+  const da = getDataAccess(env);
   // Only a missing meeting is a 404: a fault reading it (D1 down) is the error page's, not a page that does not exist.
   const edition = slug
     ? await da.editions.get(slug).catch((error: unknown) => {
@@ -34,7 +35,7 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
   if (!edition || edition.status === "draft") return throwNotFound(context, request);
   const preview = context.get(pagePreviewContext);
   if (preview) {
-    const info = await registrationInfo(da, edition, preview);
+    const info = await registrationInfo(da, env, edition, preview);
     return { ...info, path: `/${params.page}` };
   }
   const [next] = await da.editions.listUpcoming();

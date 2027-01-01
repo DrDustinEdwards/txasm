@@ -37,7 +37,6 @@ import {
 } from "../data-access";
 import { MEDIA_ADDRESS } from "../media/images";
 import { SITE_ORIGIN } from "../site-meta";
-import { publicOrigin } from "@dustinedwards/site-runtime/http";
 import { keyOfAddress } from "@dustinedwards/site-runtime/image";
 import { createCarrelMediaAdapter } from "./media-adapter.server";
 import { renderBody, versionedPath } from "./render.server";
@@ -137,7 +136,7 @@ export function createCarrelAdapter(
   } = {},
 ): SiteAdapter {
   const pages = getCarrelPages(env);
-  const origin = () => publicOrigin(env, SITE_ORIGIN);
+  const origin = () => SITE_ORIGIN;
 
   type Change = Pick<PageWrite, "fields">;
   type Meta = { changeId: string; expectedVersion: string | null; actor?: { name: string } };

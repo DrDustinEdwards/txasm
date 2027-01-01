@@ -94,9 +94,8 @@ test("llms.txt opens with the next meeting and the registration that is open", a
   const text = await response.text();
   const next = text.split("## Next meeting")[1]?.split("\n## ")[0] ?? "";
   assert.match(next, /The CSV meeting has no date yet\./);
-  assert.match(next, /Registration is open: https:\/\/txasm\.org\/meetings\/csv-2027\/register/);
+  assert.match(next, /Registration is open: https:\/\/txasm\.org\/registration/);
   assert.doesNotMatch(next, /Abstracts are open/, "submission is not open for it");
-  assert.match(next, /Meeting page: https:\/\/txasm\.org\/meetings\/csv-2027/);
   assert.ok(text.indexOf("## Next meeting") < text.indexOf("## Site"), "before the site's pages");
 });
 
@@ -111,4 +110,31 @@ test("the address of an abstract whose id was renamed moves to its new one", asy
   );
   assert.equal(moved?.status, 301);
   assert.match(moved.headers.get("Location")!, /\/meetings\/fall-2024\/abstracts\/[0-9a-f-]{36}$/);
+});
+
+test("an early price ending and the meeting starting or ending each count as a date passed", async () => {
+  const { getDataAccess } = await import("../app/lib/data-access");
+  const { workerEnv } = await import("./route-harness");
+  const da = getDataAccess(workerEnv as unknown as Env);
+  const day = 86_400_000;
+  const [start, end, early] = [100 * day, 102 * day, 50 * day];
+  await db.batch([
+    db
+      .prepare(
+        "INSERT INTO edition (id, slug, name, season, year, status, meeting_starts_at, meeting_ends_at, created_at, updated_at) VALUES ('ed-dates', 'fall-2031', 'Dated meeting', 'fall', 2031, 'registration_open', ?, ?, 1, 1)",
+      )
+      .bind(start, end),
+    db
+      .prepare(
+        "INSERT INTO registration_category (id, edition_id, label, amount_cents, currency, active, sort_order, created_at, kind, early_amount_cents, early_until) VALUES ('rc-early', 'ed-dates', 'Faculty', 13000, 'usd', 1, 1, 1, 'attendance', 11000, ?)",
+      )
+      .bind(early),
+  ]);
+  const passed = (at: number) =>
+    da.editions.countDatesPassed(new Date(at), new Date(at + 2 * 60_000));
+  // A deadline holds through its own minute, so the span that ends a minute after it is the one that counts it.
+  assert.equal(await passed(early - 60_000), 1, "the early price ended");
+  assert.equal(await passed(start - 60_000), 1, "the meeting started");
+  assert.equal(await passed(end - 60_000), 1, "the meeting ended");
+  assert.equal(await passed(early + day), 0, "no date in the span");
 });

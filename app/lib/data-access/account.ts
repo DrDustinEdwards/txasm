@@ -48,13 +48,15 @@ const ACTOR_COLUMNS: ReadonlyArray<[SQLiteTable, SQLiteColumn]> = [
   [schema.registrationEntry, schema.registrationEntry.actorId],
 ];
 
-// The people the public pages name: an officer, an award recipient or someone who served a meeting.
+// The people the public pages name: an officer, an award recipient or someone who served a meeting, on its program too.
 function publicPeople(db: DB) {
   const ids = (table: SQLiteTable, column: SQLiteColumn) =>
     db.select({ id: column }).from(table).where(isNotNull(column));
   return ids(schema.branchOfficer, schema.branchOfficer.personId)
     .union(ids(schema.awardRecipient, schema.awardRecipient.personId))
-    .union(ids(schema.meetingRole, schema.meetingRole.personId));
+    .union(ids(schema.meetingRole, schema.meetingRole.personId))
+    .union(ids(schema.invitedSpeaker, schema.invitedSpeaker.personId))
+    .union(ids(schema.programSession, schema.programSession.moderatorPersonId));
 }
 
 export function createAccount(db: DB) {

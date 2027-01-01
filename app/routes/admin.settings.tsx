@@ -71,7 +71,19 @@ const IDENTITY: FieldSpec[] = [
     label: "Footer Line",
     kind: "text",
     wide: true,
-    help: `Under the footer's wordmark. Left empty, "${PARENT_ORGANIZATION}".`,
+    get help() {
+      return `Under the footer's wordmark. Left empty, "${PARENT_ORGANIZATION}".`;
+    },
+  },
+  { key: "parentOrgName", label: "Parent Society Name", kind: "text", wide: true },
+  { key: "parentOrgUrl", label: "Parent Society Address", kind: "url", wide: true },
+  { key: "stateName", label: "State", kind: "text" },
+  { key: "stateCode", label: "State Abbreviation", kind: "text" },
+  {
+    key: "timeZone",
+    label: "Time Zone",
+    kind: "text",
+    help: "Every meeting time is typed and shown in it, for example America/Chicago.",
   },
   { key: "foundingYear", label: "Founding Year", kind: "number" },
   { key: "contactEmail", label: "Contact Email", kind: "email" },
@@ -144,6 +156,11 @@ export async function action({ request, context }: Route.ActionArgs) {
       refundsEndAtEarlyDeadline: form.get("refundsEndAtEarlyDeadline") !== null,
       deletedRecordYears: numberOf(form, "deletedRecordYears") ?? 0,
       showArchiveCharts: form.get("showArchiveCharts") !== null,
+      timeZone: String(form.get("timeZone") ?? ""),
+      parentOrgName: String(form.get("parentOrgName") ?? ""),
+      parentOrgUrl: String(form.get("parentOrgUrl") ?? ""),
+      stateName: String(form.get("stateName") ?? ""),
+      stateCode: String(form.get("stateCode") ?? ""),
       basedOn: form.has("basedOn") ? Number(form.get("basedOn")) : undefined,
     };
     await getDataAccess(env).settings.update(actor, patch);

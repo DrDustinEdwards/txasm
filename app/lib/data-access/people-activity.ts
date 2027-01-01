@@ -6,6 +6,7 @@ import type { DB } from "./core";
 import { mergedGroup, onFile, topIn } from "./people-find";
 import type { EditionStatus, MeetingTie } from "../vocab";
 import { realMeeting } from "./real-only";
+import { servedBy } from "./service";
 
 // When a person was last active: the later of the last meeting an address of theirs was used for (person_email.last_used_at,
 // set by an outside list's import) and the start of the last meeting they registered for or presented at. A person merged
@@ -132,11 +133,7 @@ export async function meetingsAttended(db: DB, id: string): Promise<MeetingAtten
           inList(schema.author.personId, group),
         ),
       ),
-    db
-      .select(editionCols)
-      .from(schema.meetingRole)
-      .innerJoin(schema.edition, eq(schema.edition.id, schema.meetingRole.editionId))
-      .where(and(realMeeting, inList(schema.meetingRole.personId, group))),
+    servedBy(db, group),
     db
       .select({ ...editionCols, role: schema.contactImport.role })
       .from(schema.contactImport)
@@ -165,7 +162,7 @@ export async function meetingsAttended(db: DB, id: string): Promise<MeetingAtten
   };
   for (const row of registered) add(row, "registered");
   for (const row of authored) add(row, row.presenting ? "presented" : "coauthored");
-  for (const row of served) add(row, "served");
+  for (const row of served) add({ ...row, name: row.meeting }, "served");
   for (const row of listed) {
     add(
       row,

@@ -325,5 +325,5 @@ test("every route that names a meeting does so by a parameter the guard resolves
     }
   }
   const root = readFileSync("app/root.tsx", "utf8");
-  assert.match(root, /export const middleware[^=]*=\s*\[testMeetingGuard\]/);
+  assert.match(root, /export const middleware[^=]*=\s*\[siteSettings, testMeetingGuard\]/);
 });

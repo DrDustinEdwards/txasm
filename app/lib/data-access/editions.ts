@@ -341,7 +341,8 @@ export function createEditions(db: DB) {
 
     /**
      * How many meetings passed a date in the span after `from` up to `to` that changes the public pages: the abstracts
-     * going public, or registration or submission opening or closing. Nothing writes when a date arrives, so the cron
+     * going public, registration or submission opening or closing, an early price ending, or the meeting starting or
+     * ending. Nothing writes when a date arrives, so the cron
      * asks this each minute and purges the stored pages when it is not none (app/lib/meeting-dates.server.ts).
      */
     async countDatesPassed(from: Date, to: Date): Promise<number> {
@@ -350,6 +351,8 @@ export function createEditions(db: DB) {
         sql`(${at} > ${from.getTime() - after} and ${at} <= ${to.getTime() - after})`;
       // A deadline holds through its own minute (deadlinePassed, lib/format.ts).
       const passed = (at: SQLWrapper) => reached(at, 60_000);
+      const c = schema.registrationCategory;
+      const earlyEnded = sql`exists (select 1 from ${c} where ${c.editionId} = ${e}.id and ${c.active} and ${c.earlyAmountCents} is not null and ${passed(c.earlyUntil)})`;
       const [row] = await db
         .select({ meetings: count() })
         .from(e)
@@ -364,7 +367,13 @@ export function createEditions(db: DB) {
               ),
               and(
                 notInArray(e.status, ["draft", "complete", "archived"]),
-                or(reached(e.registrationOpensAt), passed(e.registrationClosesAt)),
+                or(
+                  reached(e.registrationOpensAt),
+                  passed(e.registrationClosesAt),
+                  earlyEnded,
+                  passed(e.meetingStartsAt),
+                  passed(e.meetingEndsAt),
+                ),
               ),
             ),
           ),

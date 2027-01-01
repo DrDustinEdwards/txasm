@@ -29,6 +29,16 @@ export type ConfirmResult = "confirmed" | "invalid" | "expired" | "other-account
 const lower = (email: string) => email.trim().toLowerCase();
 const REFUSED = "That address cannot be added. Check it, or try another.";
 
+/** A person's name columns as their record holds a new name. */
+export const nameFields = (name: string) => ({ displayName: name, ...splitPersonName(name) });
+
+/** Keeps a spelling on a person, once. */
+export const addSpelling = (db: DB, personId: string, name: string) =>
+  db
+    .insert(schema.personName)
+    .values({ personId, name, normalized: normalizeName(name) })
+    .onConflictDoNothing();
+
 export function createPersonAddresses(db: DB) {
   /** The signed-in person's id; made from the account's name and sign-in address when they have none yet. */
   async function ensurePerson(user: Signer): Promise<string> {
@@ -83,6 +93,18 @@ export function createPersonAddresses(db: DB) {
   }
 
   return {
+    /** The name a signed-in person gives their account is their record's name too, when they have a record. */
+    async rename(user: Pick<Signer, "email">, name: string): Promise<void> {
+      const personId = await personIdForEmail(db, user.email);
+      if (!personId) return;
+      const update = db
+        .update(schema.person)
+        .set(nameFields(name))
+        .where(eq(schema.person.id, personId));
+      if (normalizeName(name)) await db.batch([update, addSpelling(db, personId, name)]);
+      else await update;
+    },
+
     /**
      * Signing in with an address proves it: a contact address imported for this person becomes theirs, so the sign-in
      * finds their record, and an address another record only claimed is dropped. Called when a session starts; changes

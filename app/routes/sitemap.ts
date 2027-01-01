@@ -9,6 +9,7 @@ import { categoryPath } from "~/lib/document-nav";
 import { meetingPages } from "~/lib/meeting-pages";
 import { documentOnlyMeetings } from "~/lib/meeting-display";
 import { SITE_ORIGIN } from "~/lib/site-meta";
+import { PAGES } from "~/lib/page-names";
 import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { sha256Hex } from "@dustinedwards/site-runtime/encoding";
 import type { Route } from "./+types/sitemap";
@@ -19,24 +20,34 @@ const newest = (dates: Array<Date | null | undefined>) =>
 export async function loader({ context, request }: Route.LoaderArgs) {
   const env = context.get(cloudflareContext).env;
   const da = getDataAccess(env);
-  const [noindex, meetings, withProgram, awards, changed, tracked, meetingDocs, ...documents] =
-    await Promise.all([
-      da.pages.noindexPaths(),
-      da.editions.listPublic(),
-      da.programSessions.listSlugsWithProgram(),
-      da.awards.listAll(),
-      da.sitemap.lastModified(),
-      pageRecordStore(env).load(),
-      da.documents.listMeetingDocuments(),
-      ...(["newsletter", "abstract_book", "program", "other"] as const).map(async (category) => {
-        const basePath = categoryPath(category)?.basePath;
-        const docs = (await da.documents.listByCategory(category)).map((d) => ({
-          path: `${basePath}/${d.slug}`,
-          lastmod: d.updatedAt,
-        }));
-        return { basePath, docs };
-      }),
-    ]);
+  const [
+    noindex,
+    meetings,
+    upcoming,
+    withProgram,
+    awards,
+    changed,
+    tracked,
+    meetingDocs,
+    ...documents
+  ] = await Promise.all([
+    da.pages.noindexPaths(),
+    da.editions.listPublic(),
+    da.editions.listUpcoming(),
+    da.programSessions.listSlugsWithProgram(),
+    da.awards.listAll(),
+    da.sitemap.lastModified(),
+    pageRecordStore(env).load(),
+    da.documents.listMeetingDocuments(),
+    ...(["newsletter", "abstract_book", "program", "other"] as const).map(async (category) => {
+      const basePath = categoryPath(category)?.basePath;
+      const docs = (await da.documents.listByCategory(category)).map((d) => ({
+        path: `${basePath}/${d.slug}`,
+        lastmod: d.updatedAt,
+      }));
+      return { basePath, docs };
+    }),
+  ]);
   const abstractPages = await Promise.all(
     meetings.map(
       async ({ slug }) =>
@@ -64,7 +75,12 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     })),
     ...meetings.flatMap((m) => {
       const lastmod = changed.edition.get(m.slug);
-      return meetingPages(m, withProgram).map(({ path }) => ({ path, lastmod }));
+      return (
+        meetingPages(m, withProgram, upcoming[0]?.slug)
+          // Registration is listed once, with the tracked pages.
+          .filter(({ path }) => path !== PAGES.registration.path)
+          .map(({ path }) => ({ path, lastmod }))
+      );
     }),
     // A meeting known only from its printed program or abstract book has a page too (meeting-archive.server.ts).
     ...documentOnlyMeetings(meetingDocs).map((m) => ({

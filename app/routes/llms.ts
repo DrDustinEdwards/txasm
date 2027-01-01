@@ -8,6 +8,7 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import type { Route } from "./+types/llms";
 import { dateRange, documentOnlyMeetings, venueLine } from "~/lib/meeting-display";
 import { meetingName } from "~/lib/vocab";
+import { PAGES } from "~/lib/page-names";
 import { formatDeadline } from "~/lib/format";
 
 type Upcoming = Awaited<
@@ -31,19 +32,16 @@ function nextMeeting(meeting: Upcoming | undefined): string[] | null {
       .concat("."),
     ...(meeting.submission === "open"
       ? [
-          `Abstracts are open${deadline ? ` until ${deadline}` : ""}: ${SITE_ORIGIN}/submit/${meeting.slug}`,
+          `Abstracts are open${deadline ? ` until ${deadline}` : ""}: ${SITE_ORIGIN}${PAGES.registration.path}`,
         ]
       : []),
-    ...(meeting.registration === "open"
-      ? [
-          `Registration is open${closes ? ` until ${closes}` : ""}: ${SITE_ORIGIN}/meetings/${meeting.slug}/register`,
-        ]
-      : []),
-    `Meeting page: ${SITE_ORIGIN}/meetings/${meeting.slug}`,
+    meeting.registration === "open"
+      ? `Registration is open${closes ? ` until ${closes}` : ""}: ${SITE_ORIGIN}${PAGES.registration.path}`
+      : `Meeting page: ${SITE_ORIGIN}${PAGES.registration.path}`,
   ];
 }
 
-const HUBS = [
+const hubs = (foundingYear: number | null) => [
   {
     path: "/meetings",
     title: "Meetings",
@@ -82,7 +80,7 @@ const HUBS = [
   {
     path: "/history",
     title: "History",
-    description: "The branch since its founding in 1941, as a timeline.",
+    description: `The branch since its founding${foundingYear ? ` in ${foundingYear}` : ""}, as a timeline.`,
   },
   {
     path: "/archives",
@@ -144,22 +142,24 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     origin: SITE_ORIGIN,
     request,
     title: labels.name,
-    summary: `The ${labels.full}: annual meetings, abstracts, awards, and newsletters for microbiologists across Texas.`,
+    summary: `The ${labels.full}: annual meetings, abstracts, awards, and newsletters for microbiologists across ${settings.stateName}.`,
     intro: [`Citation is welcome. Please cite the ${labels.name} and link the page's URL.`],
     sections: [
       ...(next ? [{ heading: "Next meeting", body: next }] : []),
       {
         heading: "Site",
-        links: HUBS.filter((hub) => !noindex.has(hub.path)).map((hub) => ({
-          ...hub,
-          url: `${SITE_ORIGIN}${hub.path}`,
-        })),
+        links: hubs(settings.foundingYear)
+          .filter((hub) => !noindex.has(hub.path))
+          .map((hub) => ({
+            ...hub,
+            url: `${SITE_ORIGIN}${hub.path}`,
+          })),
       },
       {
         heading: "Meetings",
         links: meetings
           .flatMap((meeting) =>
-            meetingPages(meeting, withProgram).map(({ kind, path }) => ({
+            meetingPages(meeting, withProgram, upcoming[0]?.slug).map(({ kind, path }) => ({
               title: kind === "meeting" ? meeting.name : `${meeting.name}: ${kind}`,
               url: `${SITE_ORIGIN}${path}`,
             })),

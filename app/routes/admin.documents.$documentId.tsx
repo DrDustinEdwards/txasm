@@ -140,7 +140,7 @@ export default function AdminDocument({ loaderData }: Route.ComponentProps) {
             type="text"
             defaultValue={doc?.editor ?? ""}
           />
-          <Field label="Meeting" id="editionId">
+          <Field label="Meeting" id="editionId" help="A linked meeting sets the season and year.">
             <NativeSelect
               name="editionId"
               defaultValue={doc?.editionId ?? ""}

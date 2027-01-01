@@ -7,7 +7,7 @@ import { richTextPlain } from "capsomer/behavior/rich-text-field";
 import { formatMoney } from "@dustinedwards/site-runtime/money";
 import { logEvent } from "@dustinedwards/site-runtime/log";
 import { getDataAccess, getNotices } from "./data-access";
-import { formatDeadline } from "./format";
+import { refundSentence } from "./format";
 import { type EmailContent, plainMail } from "./email.server";
 import { logged, sendDeliverable } from "./deliverability.server";
 import {
@@ -127,7 +127,7 @@ export function registrationNotice(
         : []),
       ...(kept > 0 && input.noRefundAfter
         ? [
-            `Nothing is refunded for the difference of ${formatMoney(kept, input.currency)}: registration fees are not refunded after ${formatDeadline(input.noRefundAfter)}.`,
+            `Nothing is refunded for the difference of ${formatMoney(kept, input.currency)}: ${refundSentence(input.noRefundAfter, "registration")}`,
           ]
         : []),
     ];
@@ -169,9 +169,7 @@ export function registrationNotice(
     [
       `${who} is registered for ${input.meetingName} (${input.categoryLabel}).`,
       `Total: ${total}.`,
-      ...(input.noRefundAfter
-        ? [`Registration fees are not refunded after ${formatDeadline(input.noRefundAfter)}.`]
-        : []),
+      ...(input.noRefundAfter ? [refundSentence(input.noRefundAfter)] : []),
     ],
     owes ? pay : mine,
   );

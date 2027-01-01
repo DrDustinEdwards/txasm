@@ -10,11 +10,11 @@ import { graph, jsonLd, thing, website } from "@drdustinedwards/site-helpers/sch
 import { errorTitle } from "capsomer/react/error-page";
 import { citationTags } from "@drdustinedwards/site-helpers/scholar";
 import { htmlToText } from "@drdustinedwards/site-helpers/text";
-import { PARENT_ORGANIZATION } from "./brand";
+import { PARENT_ORGANIZATION, PARENT_ORGANIZATION_URL } from "./brand";
 import type { PageSearch, PlatformSettings } from "./data-access";
 import { CATEGORY_PATHS } from "./document-nav";
 import { MEETING_ZONE, centralDay, meetingDay, splitName } from "./format";
-import { isVirtualPlace } from "./meeting-display";
+import { dateRange, isVirtualPlace, venueLine } from "./meeting-display";
 
 type RootData = { settings?: PlatformSettings; origin?: string };
 type Matches = ReadonlyArray<{ id: string; loaderData?: unknown } | undefined>;
@@ -29,12 +29,12 @@ export function pageTitle(matches: Matches, pageName: string): string {
 }
 
 /**
- * The production origin: canonicals, the sitemap, robots.txt and the feeds name it, never the request's, so a copy
- * served on another host (a preview) is never indexed as a site of its own.
+ * The production origin: canonicals, the sitemap, robots.txt, the feeds and Carrel's links name it, never the
+ * request's, so a copy served on another host (a preview) is never indexed as a site of its own. Its one source is the
+ * PUBLIC_ORIGIN var (cloudflare.config.ts), set by workers/app.ts and, in the browser, by root.tsx; the value here is
+ * the fallback where there is no var (tests). A live binding: never copy it into a module-level constant.
  */
-export const SITE_ORIGIN = "https://txasm.org";
-// Where the site is served now is site-runtime's publicOrigin(env, SITE_ORIGIN) (cloudflare.config.ts PUBLIC_ORIGIN):
-// IndexNow, webmentions, Carrel's links and its preview name it. Since the cutover (2026-12-10) the var is SITE_ORIGIN.
+export let SITE_ORIGIN = "https://txasm.org";
 
 /** The site's IndexNow key, public by the protocol's design: served as /<key>.txt and sent with each changed page. */
 export const INDEXNOW_KEY = "5e48c50f124668e3b36677ac35cee9de";
@@ -69,6 +69,10 @@ export function siteLabels(matches: Matches): SiteLabels {
   return siteLabelsOf(rootLoaderData<RootData>(matches)?.settings);
 }
 
+/** The Founding Year setting for a page's head; null when none is saved, and the page then states no year. */
+export const foundingYearOf = (matches: Matches): number | null =>
+  rootLoaderData<RootData>(matches)?.settings?.foundingYear ?? null;
+
 /** The site's display name for a page's head. */
 export const siteNameOf = (matches: Matches): string => siteLabels(matches).name;
 
@@ -82,7 +86,12 @@ export function errorPageTitle(error: unknown, settings?: Partial<PlatformSettin
 const siteCard = (labels: SiteLabels) => shareCard("/og-card.png", labels.full);
 
 /** The production host ("txasm.org"): the one name of the domain, from the one origin the canonicals use. */
-export const SITE_HOST = new URL(SITE_ORIGIN).host;
+export let SITE_HOST = new URL(SITE_ORIGIN).host;
+
+export function setSiteOrigin(origin: string): void {
+  SITE_ORIGIN = origin;
+  SITE_HOST = new URL(origin).host;
+}
 
 /** Where the link mailed to an added address opens (app/lib/account-addresses.server.ts): under /account, so it is private. */
 export const ADDRESS_CONFIRM_PATH = "/account/address";
@@ -215,7 +224,7 @@ function organizationLd(labels: SiteLabels) {
     parentOrganization: {
       "@type": "Organization",
       name: PARENT_ORGANIZATION,
-      url: "https://asm.org",
+      url: PARENT_ORGANIZATION_URL,
     },
   });
 }
@@ -259,6 +268,22 @@ interface MeetingFacts {
   venueName: string | null;
   venueAddress?: string | null;
   city: string | null;
+  /** What registering costs now, while it is open (publicFacts). */
+  offers?: Array<{ name: string; amountCents: number; currency: string; full: boolean }>;
+}
+
+/** The home page's title and description while a meeting is coming up, from what its row has. */
+export function nextMeetingSummary(full: string, meeting: MeetingFacts) {
+  const dates = dateRange(
+    meeting.meetingStartsAt ? new Date(meeting.meetingStartsAt) : null,
+    meeting.meetingEndsAt ? new Date(meeting.meetingEndsAt) : null,
+  );
+  const facts = [dates, venueLine(meeting.venueName, meeting.city)].filter(Boolean);
+  return {
+    // The place is left to the description: a title this long is cut in results.
+    name: [meeting.name, dates].filter(Boolean).join(", "),
+    description: `The ${meeting.name} of the ${full}${facts.length ? `: ${facts.join(", ")}` : ""}.`,
+  };
 }
 
 /**
@@ -293,6 +318,17 @@ export function meetingLd(labels: SiteLabels, edition: MeetingFacts, path: strin
             : locality,
         }),
     organizer: { "@type": "Organization", name: labels.name, url: `${SITE_ORIGIN}/` },
+    offers: edition.offers?.length
+      ? edition.offers.map((offer) =>
+          thing("Offer", {
+            name: offer.name,
+            price: (offer.amountCents / 100).toFixed(2),
+            priceCurrency: offer.currency.toUpperCase(),
+            url,
+            availability: `https://schema.org/${offer.full ? "SoldOut" : "InStock"}`,
+          }),
+        )
+      : undefined,
   });
 }
 

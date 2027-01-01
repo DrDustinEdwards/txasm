@@ -75,9 +75,8 @@ export const session = sqliteTable(
     expiresAt: tsMs("expires_at").notNull(),
     ipAddress: text("ip_address"),
     userAgent: text("user_agent"),
-    // Where the session was last used, as Cloudflare places the request (city, region, country), and its browser's
-    // device id (never sent to a browser); site-runtime ./sign-in writes both with updatedAt (sessionDetails in
-    // app/lib/auth.server.ts).
+    // Where the session was last used (Cloudflare's city, region, country) and its browser's device id (never sent to a
+    // browser); site-runtime ./sign-in writes both with updatedAt (sessionDetails in app/lib/auth.server.ts).
     location: text("location"),
     deviceId: text("device_id"),
     createdAt: createdAt(),
@@ -245,7 +244,7 @@ export const affiliation = sqliteTable(
   (t) => [unique("uq_affiliation_ordinal").on(t.abstractId, t.ordinal)],
 );
 
-import { author } from "./people-schema";
+import { author, person } from "./people-schema";
 import { abstract } from "./judging-schema";
 import { invitedSpeaker } from "./sponsor-schema";
 
@@ -265,8 +264,7 @@ export const authorAffiliation = sqliteTable(
   ],
 );
 
-// Review is open, so authors are visible. The rubric is rows (rubric_criterion per edition, review_score per
-// criterion). Conflict of interest is checked at assignment; review_conflict holds declared conflicts.
+// Review is open. The rubric is rows (rubric_criterion, review_score); conflicts are checked at assignment.
 
 export const rubricCriterion = sqliteTable(
   "rubric_criterion",
@@ -501,9 +499,8 @@ export const bookEntry = sqliteTable(
   ],
 );
 
-// Program. The meeting schedule: ordered sessions, each holding ordered items. An item is exactly one of an accepted
-// abstract (abstractId), an invited speaker (speakerId) or a custom entry like a break (customTitle); the data-access
-// layer enforces that, not a DB constraint. kind drives the label and public rendering (keynote, break, meal).
+// Program: ordered sessions of ordered items, each exactly one of an accepted abstract, an invited speaker or a custom
+// entry like a break (enforced by data-access, not the database). kind drives the label and public rendering.
 
 export const programSession = sqliteTable(
   "program_session",
@@ -520,6 +517,9 @@ export const programSession = sqliteTable(
     moderator: text("moderator"), // optional session moderator, plain text
     moderatorInvitation: text("moderator_invitation", {
       enum: ["invited", "confirmed", "declined"],
+    }),
+    moderatorPersonId: text("moderator_person_id").references(() => person.id, {
+      onDelete: "set null",
     }),
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: createdAt(),

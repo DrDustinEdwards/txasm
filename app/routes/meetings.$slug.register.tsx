@@ -29,7 +29,7 @@ import {
   registrationWindow,
   type PlatformSettings,
 } from "~/lib/data-access";
-import { formatDeadline, joinMeta, splitName } from "~/lib/format";
+import { formatDeadline, joinMeta, splitName, refundSentence } from "~/lib/format";
 import { dateRange } from "~/lib/meeting-display";
 import { Link } from "capsomer/react/link";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
@@ -253,11 +253,9 @@ export default function Register({ loaderData }: Route.ComponentProps) {
             ) : null}
             {due.some((row) => row.noRefundAfter) ? (
               <p>
-                Registration fees are not refunded after{" "}
-                {formatDeadline(
+                {refundSentence(
                   new Date(Math.max(...due.map((row) => row.noRefundAfter?.getTime() ?? 0))),
                 )}
-                .
               </p>
             ) : null}
             {payWith && due.length > 0 ? (
@@ -322,9 +320,7 @@ export default function Register({ loaderData }: Route.ComponentProps) {
               prefill={selfDone ? null : me}
             />
 
-            {noRefundAfter ? (
-              <p>Registration fees are not refunded after {formatDeadline(noRefundAfter)}.</p>
-            ) : null}
+            {noRefundAfter ? <p>{refundSentence(noRefundAfter)}</p> : null}
 
             <div>
               <button

@@ -71,6 +71,14 @@ export function SessionFields({
         type="text"
         defaultValue={session?.moderator ?? ""}
       />
+      <TextField
+        id={`mod-email-${idBase}`}
+        label="Moderator Email for Their Record"
+        name="moderatorEmail"
+        type="email"
+        autoComplete="off"
+        help="Links them to the person on file with this address. It is not stored."
+      />
       <InvitationField
         id={`mod-invitation-${idBase}`}
         name="moderatorInvitation"

@@ -1,3 +1,4 @@
+import { MEETING_ZONE_NAME } from "./format";
 import type { TourStep } from "capsomer/react/tour";
 import { EDITION_STATUS_LABELS as STAGE } from "./vocab";
 
@@ -117,7 +118,9 @@ export const GUIDES: Guide[] = [
       },
       {
         title: "Set the Dates and Place",
-        text: "On Settings, enter the venue, the start and end, and when registration and abstract submission open and close. Every time is Central time.",
+        get text() {
+          return `On Settings, enter the venue, the start and end, and when registration and abstract submission open and close. Every time is ${MEETING_ZONE_NAME}.`;
+        },
         page: "settings",
       },
       {
@@ -370,7 +373,7 @@ export const GUIDES: Guide[] = [
       },
       {
         title: "Record Who Served",
-        text: "Record the organizers, hosts, chairs, reviewers, judges, moderators, and speakers, so the branch's history has them.",
+        text: "Record the organizers, hosts, chairs, reviewers, and judges, so the branch's history has them. Speakers and moderators come from Speakers and Program.",
         page: "served",
       },
       {

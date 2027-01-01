@@ -1,4 +1,4 @@
-import { Outlet, useMatches, useRouteLoaderData } from "react-router";
+import { createContext, Outlet, useMatches, useRouteLoaderData } from "react-router";
 import type { Route } from "./+types/root";
 import { iconLinks } from "@drdustinedwards/site-helpers/icons";
 import { LinkPrefetch } from "capsomer/react/link";
@@ -11,7 +11,9 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getDataAccess } from "~/lib/data-access";
 import { readThemeCookie } from "capsomer/theme-server";
 import { THEME_COOKIE } from "~/lib/theme";
-import { errorPageTitle } from "~/lib/site-meta";
+import { errorPageTitle, SITE_ORIGIN, setSiteOrigin } from "~/lib/site-meta";
+import { setMeetingZone } from "~/lib/format";
+import { setOrganization } from "~/lib/brand";
 import { testMeetingGuard } from "~/lib/test-meeting-guard.server";
 // Inter from txasm's own origin (Fontsource, the file Google Fonts serves, bundled under /assets/): no stylesheet
 // from fonts.googleapis.com blocking the first paint, and no second origin to connect to. The variable file carries
@@ -22,8 +24,19 @@ import "./app.css";
 // The short utility names the pages use (.small, .grow, .span-2), after app.css so they win a tie with its rules.
 import "./styles/utilities.css";
 
-// The guard in front of every page under a meeting: a test meeting is a 404 without its link (docs/test-meeting.md).
-export const middleware: Route.MiddlewareFunction[] = [testMeetingGuard];
+const settingsContext = createContext<PlatformSettings | null>(null);
+
+// Reading the settings puts the time zone and the organization's facts in place (data-access/settings.ts), so it runs
+// before any loader or action formats a date. A media or document file formats none.
+const siteSettings: Route.MiddlewareFunction = async ({ request, context }) => {
+  if (/^\/(media|documents)\//.test(new URL(request.url).pathname)) return;
+  const { env } = context.get(cloudflareContext);
+  context.set(settingsContext, await getDataAccess(env).settings.get());
+};
+
+// The second is the guard in front of every page under a meeting: a test meeting is a 404 without its link
+// (docs/test-meeting.md).
+export const middleware: Route.MiddlewareFunction[] = [siteSettings, testMeetingGuard];
 
 export const links: Route.LinksFunction = () => [
   // The starburst mark, squared: legible at tab size where the full wordmark would not.
@@ -32,9 +45,10 @@ export const links: Route.LinksFunction = () => [
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   const theme = readThemeCookie(request, THEME_COOKIE);
-  const settings = await getDataAccess(context.get(cloudflareContext).env).settings.get();
-  // The origin this page was served from, for the share card's address (pageHead).
-  return { theme, settings, origin: new URL(request.url).origin };
+  const { env } = context.get(cloudflareContext);
+  const settings = context.get(settingsContext) ?? (await getDataAccess(env).settings.get());
+  // The origin this page was served from, for the share card's address (pageHead), and the site's own.
+  return { theme, settings, origin: new URL(request.url).origin, siteOrigin: SITE_ORIGIN };
 }
 
 // Paths a hovered link must not prefetch (a prefetch runs the loader), beyond the family's
@@ -47,6 +61,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
   // chosen theme with no flash. When absent, prefers-color-scheme decides.
   // Capsomer's navy family and txasm's site layer (Inter) apply to the page.
   const data = useRouteLoaderData<typeof loader>("root");
+  // In the browser, before anything formats a date or names the site: the same values the server used.
+  if (data) {
+    setSiteOrigin(data.siteOrigin);
+    setMeetingZone(data.settings.timeZone);
+    setOrganization(data.settings);
+  }
   // Hydration is opt-in by route (`handle = { hydrate: true }`): the apps (sign-in, submission and editing, review,
   // account, the admin and chair areas) hydrate. Every other page is read-only and sends no React: its header, theme
   // button, tabs and PDF viewer run from /site.js (app/site.ts) and its islands, and its forms are plain GETs and

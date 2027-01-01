@@ -14,6 +14,7 @@ import {
 import { runBatch } from "@dustinedwards/site-runtime/d1";
 import { invitationAfter } from "./program-model";
 import { isHttpUrl } from "@dustinedwards/site-runtime/url";
+import { entryPerson } from "./service";
 
 export interface InvitedSpeakerInput {
   editionId: string;
@@ -24,6 +25,8 @@ export interface InvitedSpeakerInput {
   talkTitle?: string | null;
   bio?: string; // sanitized to em/sup/sub on write
   sortOrder?: number;
+  /** Links the speaker to the person on file with this address; the address is not kept. */
+  email?: string | null;
 }
 
 export interface InvitedSpeakerPatch {
@@ -34,6 +37,7 @@ export interface InvitedSpeakerPatch {
   talkTitle?: string | null;
   bio?: string;
   sortOrder?: number;
+  email?: string | null;
 }
 
 export interface SponsorInput {
@@ -91,6 +95,7 @@ export function createInvitedSpeakers(db: DB) {
         .values({
           editionId: input.editionId,
           name,
+          personId: await entryPerson(db, input.email, name),
           affiliation: input.affiliation?.trim() || null,
           role: input.role ?? null,
           invitation: input.invitation ?? null,
@@ -114,6 +119,9 @@ export function createInvitedSpeakers(db: DB) {
         const name = patch.name.trim();
         if (!name) throw new ValidationError("Speaker name is required.");
         set.name = name;
+      }
+      if (patch.name !== undefined || patch.email) {
+        set.personId = await entryPerson(db, patch.email, set.name ?? row.name, row);
       }
       if (patch.affiliation !== undefined) {
         set.affiliation = patch.affiliation?.trim() || null;

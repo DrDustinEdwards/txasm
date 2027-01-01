@@ -1,4 +1,4 @@
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, eq, isNotNull } from "drizzle-orm";
 import { inList } from "@dustinedwards/site-runtime/d1";
 import { isEmail } from "@dustinedwards/site-runtime/email";
 import * as schema from "../../db/schema";
@@ -13,6 +13,7 @@ import {
   ValidationError,
 } from "./core";
 import { personIdForEmail } from "./people-find";
+import { announced } from "./program-model";
 import { sameName as sameNameKey } from "./people-names";
 import { createRoles, type GrantableRole } from "./roles";
 import { realMeeting } from "./real-only";
@@ -64,21 +65,94 @@ function clean(input: MeetingRoleInput) {
   };
 }
 
+/**
+ * The person for a speaker's or a moderator's entry: the one on file with the address given, else the one the entry had
+ * while its name reads the same. An entry with neither is matched by name and school (./people-match).
+ */
+export async function entryPerson(
+  db: DB,
+  email: string | null | undefined,
+  name: string | null,
+  was?: { name: string | null; personId: string | null },
+): Promise<string | null> {
+  if (!name) {
+    if (email?.trim())
+      throw new ValidationError("Enter the name that goes with that email address.");
+    return null;
+  }
+  if (email?.trim()) {
+    const personId = await personIdForEmail(db, email);
+    if (!personId) throw new ValidationError("No person on file has that email address.");
+    return personId;
+  }
+  return was && sameNameKey(name, was.name ?? "") ? was.personId : null;
+}
+
+/**
+ * Who served, among these people: the Who Served rows, and the speakers and moderators the program names, which are
+ * entered there only. A speaker or moderator with a Who Served row of the same kind at that meeting is listed once.
+ */
+export async function servedBy(db: DB, personIds: string[]) {
+  const { meetingRole, invitedSpeaker: speaker, programSession: session, edition } = schema;
+  const meeting = {
+    editionId: edition.id,
+    slug: edition.slug,
+    meeting: edition.name,
+    startsAt: edition.meetingStartsAt,
+    year: edition.year,
+    season: edition.season,
+    status: edition.status,
+  };
+  const [rows, speakers, moderators] = await Promise.all([
+    db
+      .select({
+        ...meeting,
+        id: meetingRole.id,
+        role: meetingRole.role,
+        name: meetingRole.name,
+        note: meetingRole.note,
+      })
+      .from(meetingRole)
+      .innerJoin(edition, eq(edition.id, meetingRole.editionId))
+      .where(and(realMeeting, inList(meetingRole.personId, personIds)))
+      .orderBy(asc(meetingRole.sortOrder)),
+    db
+      .select({ ...meeting, id: speaker.id, name: speaker.name, note: speaker.talkTitle })
+      .from(speaker)
+      .innerJoin(edition, eq(edition.id, speaker.editionId))
+      .where(and(realMeeting, inList(speaker.personId, personIds), announced(speaker.invitation))),
+    db
+      .select({ ...meeting, id: session.id, name: session.moderator, note: session.title })
+      .from(session)
+      .innerJoin(edition, eq(edition.id, session.editionId))
+      .where(
+        and(
+          realMeeting,
+          isNotNull(session.moderator),
+          inList(session.moderatorPersonId, personIds),
+          announced(session.moderatorInvitation),
+        ),
+      ),
+  ]);
+  const listed = new Set(rows.map((row) => `${row.role} ${row.editionId}`));
+  const programmed = [
+    ...speakers.map((row) => ({ ...row, role: "speaker" as const })),
+    ...moderators.map((row) => ({ ...row, role: "moderator" as const, name: row.name! })),
+  ].filter((row) => !listed.has(`${row.role} ${row.editionId}`));
+  return [...rows, ...programmed].sort((a, b) => b.year - a.year);
+}
+
 /** The meetings a person served at, newest first, for their record. */
-export function meetingRolesOf(db: DB, personId: string) {
-  return db
-    .select({
-      id: schema.meetingRole.id,
-      role: schema.meetingRole.role,
-      name: schema.meetingRole.name,
-      note: schema.meetingRole.note,
-      meeting: schema.edition.name,
-      year: schema.edition.year,
-    })
-    .from(schema.meetingRole)
-    .innerJoin(schema.edition, eq(schema.edition.id, schema.meetingRole.editionId))
-    .where(and(realMeeting, eq(schema.meetingRole.personId, personId)))
-    .orderBy(desc(schema.edition.year), asc(schema.meetingRole.sortOrder));
+export async function meetingRolesOf(db: DB, personId: string) {
+  const rows = await servedBy(db, [personId]);
+  return rows.map(({ id, role, name, note, meeting, year }) => ({
+    id,
+    role,
+    name,
+    note,
+    meeting,
+    year,
+  }));
 }
 
 export function createMeetingRoles(db: DB) {
