@@ -51,8 +51,10 @@ export function formatDeadline(at: Date | number | string | null | undefined): s
 }
 
 /** The refund rule as every page, receipt and email says it; `lead` is lower case where it follows a colon. */
-export const refundSentence = (after: Date | number, lead = "Registration") =>
-  `${lead} fees are not refunded after ${formatDeadline(after) ?? ""}.`;
+export const refundClause = (after: Date | number, lead = "Registration") =>
+  `${lead} fees are not refunded after ${formatDeadline(after) ?? ""}`;
+export const refundSentence = (after: Date | number, lead?: string) =>
+  `${refundClause(after, lead)}.`;
 
 // Whether a deadline has passed. A deadline is typed to the minute ("11:59 PM") and stored at the start of it, so it
 // holds through that whole minute. The one rule for every deadline, close and cutoff, in the data layer and on pages.
