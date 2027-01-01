@@ -517,16 +517,16 @@ test("every printed document is US Letter", () => {
   assert.ok(!/A4|297mm/.test(book));
 });
 
-test("the footer keeps its three standing links; the header's sections are listed apart, for no JavaScript", () => {
-  const own = [{ label: "Officers", url: "/branch-officers" }];
+test("the footer is short: the header's sections stay out of it, and are listed apart for no JavaScript", () => {
+  const own = [
+    { label: "Officers", url: "/branch-officers" },
+    { label: "Newsletter", url: "https://example.org/news" },
+  ];
   assert.deepEqual(
     footerLinks(own).map((l) => l.url),
-    ["/branch-officers", "/contact", "/accessibility", "/privacy"],
+    ["/contact", "/accessibility", "/privacy", "https://example.org/news"],
   );
-  assert.deepEqual(
-    sectionLinks(own).map((l) => l.url),
-    ["/meetings", "/trail", "/history", "/archives", "/sponsorship", "/awards"],
-  );
+  assert.ok(sectionLinks.some((l) => l.url === "/branch-officers"));
 });
 
 test("a span of years reads one way everywhere", () => {

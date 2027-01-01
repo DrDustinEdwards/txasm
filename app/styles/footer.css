@@ -1,0 +1,24 @@
+/* The public footer: the branch's name and its links, then a ruled line with the copyright. */
+.tx-footer-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5) var(--space-7-5);
+  & p {
+    margin: 0;
+  }
+}
+.tx-footer-bar {
+  margin: 0;
+  padding-block-start: var(--space-5);
+  border-block-start: var(--line-w) solid var(--line);
+}
+/* The header's sections for a reader without JavaScript, in the row with the other links. Only without scripting:
+   with it, a browser keeps the links inside noscript as plain text and hides the element, and showing it prints the
+   markup. */
+@media (scripting: none) {
+  .cap-site-footer-links noscript {
+    display: contents;
+  }
+}
