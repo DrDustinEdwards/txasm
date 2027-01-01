@@ -10,6 +10,10 @@ export function venueLine(venueName: string | null, city: string | null): string
     .join(", ");
 }
 
+/** A map search for a venue's street address (Google's Maps URLs, no key), so a phone opens its directions. */
+export const mapHref = (venueName: string | null, venueAddress: string, city: string | null) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(venueLine(venueName, [venueAddress, city].filter(Boolean).join(", ")))}`;
+
 /** Whether a meeting's place says it was held online ("Virtual", "Virtual Meeting"). */
 export const isVirtualPlace = (place: string | null): boolean => /\bvirtual\b/i.test(place ?? "");
 

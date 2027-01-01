@@ -7,6 +7,8 @@ import type { PublishedPage } from "./data-access/pages";
 import { getDataAccess, refundsEndAt, registrationWindow, submissionWindow } from "./data-access";
 import { publicEditionSummary } from "./data-access/public-abstracts";
 import { abstractsArePublic } from "./data-access/program-model";
+import { formatDeadline } from "./format";
+import { registrationClosedLine, submissionClosedLine } from "./window-notices";
 
 type Edition = Awaited<ReturnType<ReturnType<typeof getDataAccess>["editions"]["get"]>>;
 
@@ -50,14 +52,21 @@ export async function registrationInfo(
   ]);
   const fees = allFees.filter((fee) => fee.kind === "attendance");
   // Registration is open only with a fee to pick: a meeting opened before its fees are set is "not open yet".
-  const window = registrationWindow(edition);
+  const opened = registrationWindow(edition);
+  const window = opened === "open" && fees.length === 0 ? "notYet" : opened;
+  const submission = submissionWindow(edition);
+  const when = (date: Date) => formatDeadline(date) ?? "";
   return {
     page: page ? { ...page, html: questionsAsAccordion(page.html) } : page,
     meeting: {
       ...publicEditionSummary(edition),
-      registration: window === "open" && fees.length === 0 ? "notYet" : window,
+      registration: window,
+      // Why a window is not open, with its date when one is set (lib/window-notices.ts); null while it is open.
+      registrationNote: window === "open" ? null : registrationClosedLine(edition, window, when),
       registrationClosesAt: edition.registrationClosesAt,
-      submission: submissionWindow(edition),
+      submission,
+      submissionNote:
+        submission === "open" ? null : submissionClosedLine(edition, submission, when),
       submissionDeadline: edition.submissionDeadline,
       programOut: edition.status === "scheduled",
       abstractsOut: abstractsArePublic(edition),
