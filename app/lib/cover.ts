@@ -6,7 +6,7 @@
 // trimmed evenly. SVG fills and strokes use inline style because var() does not resolve in SVG presentation attributes.
 
 import { PARENT_ORGANIZATION } from "./brand";
-import { TEXAS_STATE_PATH, txasmMarkPaths } from "./brand-svg";
+import { PRINT_LOGO, TEXAS_STATE_PATH } from "./brand-svg";
 import { escapeHtml } from "@dustinedwards/site-runtime/html";
 import { escapeCssString } from "./format";
 import { PAPER } from "./paper";
@@ -14,15 +14,22 @@ import { PAPER } from "./paper";
 type CoverInput = {
   meetingName: string;
   dates: string | null;
+  venueName: string | null;
+  city: string | null;
   title: string;
 };
 
-export function coverArt({ meetingName, dates, title }: CoverInput): string {
-  const datesLine = dates
-    ? `<text x="357.5" y="336" text-anchor="middle" font-family="Source Serif 4" font-size="16" style="fill:var(--text-muted)">${escapeHtml(
-        dates,
-      )}</text>`
-    : "";
+export function coverArt({ meetingName, dates, venueName, city, title }: CoverInput): string {
+  // The dates, the venue and the city, each on its own line as the printed programs set them; one that is not set leaves no gap.
+  const facts = [dates, venueName, city]
+    .flatMap((fact) => fact?.trim() || [])
+    .map(
+      (fact, line) =>
+        `<text x="357.5" y="${336 + line * 24}" text-anchor="middle" font-family="Source Serif 4" font-size="16" style="fill:var(--text-muted)">${escapeHtml(
+          fact,
+        )}</text>`,
+    )
+    .join("\n  ");
 
   return `<section class="cover"><svg class="cover-art" viewBox="0 0 595 842" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
   <rect x="0" y="0" width="120" height="842" style="fill:var(--brand-blue)" />
@@ -40,12 +47,12 @@ export function coverArt({ meetingName, dates, title }: CoverInput): string {
   <text x="357.5" y="308" text-anchor="middle" font-family="Source Serif 4" font-size="23" style="fill:var(--text)">${escapeHtml(
     meetingName,
   )}</text>
-  ${datesLine}
-  <svg x="296" y="551" width="122" height="151" viewBox="22.1 22.4 290.3 358.2">${txasmMarkPaths(
-    "#fff",
-  )}</svg>
+  ${facts}
 </svg></section>`;
 }
+
+/** The branch's mark at the top of the book's and the program's second page: the cover stays type and flag only. */
+export const pageMark = (): string => `<p class="page-mark">${PRINT_LOGO}</p>`;
 
 // The four self-hosted @font-face rules the cover and book depend on. Bundled
 // woff2 under public/fonts, served same-origin, so the headless PDF has zero
@@ -74,6 +81,8 @@ function coverStyles(): string {
     @page cover { margin: 0; @top-center { content: none } @bottom-center { content: none } }
     .cover { page: cover; break-after: page; }
     .cover svg.cover-art { display: block; width: ${PAPER.width}; height: ${PAPER.height}; }
+    .page-mark { margin: 0 0 12pt; text-align: center; }
+    .page-mark .logo { width: 120pt; }
   `;
 }
 

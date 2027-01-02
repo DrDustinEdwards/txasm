@@ -29,6 +29,8 @@ export function createBookRender(db: DB) {
             year: schema.edition.year,
             meetingStartsAt: schema.edition.meetingStartsAt,
             meetingEndsAt: schema.edition.meetingEndsAt,
+            venueName: schema.edition.venueName,
+            city: schema.edition.city,
           })
           .from(schema.edition)
           .where(eq(schema.edition.id, editionId))
@@ -131,6 +133,8 @@ export function createBookRender(db: DB) {
           year: ed?.year ?? 0,
           meetingStartsAt: ed?.meetingStartsAt ?? null,
           meetingEndsAt: ed?.meetingEndsAt ?? null,
+          venueName: ed?.venueName ?? null,
+          city: ed?.city ?? null,
         },
         status: book.status,
         sections: renderSections,

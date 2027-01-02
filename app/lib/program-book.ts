@@ -13,7 +13,7 @@ import type {
   SponsorPublic,
 } from "./data-access";
 import { dayLabel, slotLabel, zoneLine } from "capsomer/behavior/schedule";
-import { coverArt, printBaseStyles } from "./cover";
+import { coverArt, pageMark, printBaseStyles } from "./cover";
 import { escapeHtml } from "@dustinedwards/site-runtime/html";
 import { pagedContent } from "@dustinedwards/site-runtime/print-pdf";
 import { PAGED_JS_SCRIPTS } from "./paged";
@@ -21,6 +21,7 @@ import { joinParts, MEETING_ZONE } from "./format";
 import { formatDate } from "capsomer/behavior/time";
 import { dateRange } from "./meeting-display";
 import { programKindLabel, speakerRoleLabel } from "./vocab";
+import { PAGES } from "./page-names";
 
 // The meeting's times, in Central like the rest of the site; the schedule says so once.
 
@@ -112,6 +113,27 @@ function daySection(day: ProgramDay, index: number): string {
 </section>`;
 }
 
+// Page 2, as in the branch's printed programs: who holds each office now.
+function officersSection(officers: ProgramBookData["officers"]): string {
+  if (officers.length === 0) return "";
+  const items = officers
+    .map(
+      (officer) => `<li class="officer">
+    <p class="officer-role">${escapeHtml(officer.role)}</p>
+    <p class="officer-name">${escapeHtml(officer.name)}</p>
+    ${[officer.affiliation, officer.email]
+      .map((line) => (line ? `<p class="officer-line">${escapeHtml(line)}</p>` : ""))
+      .join("")}
+  </li>`,
+    )
+    .join("");
+  return `<section class="officers">
+  ${pageMark()}
+  <h2 class="page-title">${PAGES.officers.name}</h2>
+  <ul class="officer-list">${items}</ul>
+</section>`;
+}
+
 function speakersSection(speakers: SpeakerPublic[]): string {
   if (speakers.length === 0) return "";
   const items = speakers
@@ -159,6 +181,8 @@ function titlePage(data: ProgramBookData): string {
   return coverArt({
     meetingName: data.meeting.name,
     dates: dateRange(data.meeting.meetingStartsAt, data.meeting.meetingEndsAt),
+    venueName: data.meeting.venueName,
+    city: data.meeting.city,
     title: "Program",
   });
 }
@@ -207,6 +231,14 @@ function printStyles(meetingName: string): string {
     .item-note { margin: 2pt 0 0; font-size: 9pt; color: #555; }
     .empty { font-size: 9pt; color: #777; margin: 2pt 0 0; }
 
+    .officers { break-after: page; }
+    .officer-list { list-style: none; margin: 0; padding: 0; column-count: 2; column-gap: 12mm; }
+    .officer { break-inside: avoid; margin: 0 0 14pt; overflow-wrap: anywhere; }
+    .officer p { margin: 0; }
+    .officer-role { font-family: Arial, sans-serif; font-size: 9pt; color: #555; }
+    .officer-name { font-size: 11pt; font-weight: bold; }
+    .officer-line { font-size: 9.5pt; }
+
     .speakers { break-before: page; }
     .speaker-list { list-style: none; margin: 0; padding: 0; }
     .speaker { margin: 0 0 10pt; break-inside: avoid; }
@@ -235,7 +267,7 @@ export function renderProgramBook(data: ProgramBookData): string {
     : "";
   const schedule = hasSchedule ? zone + data.days.map(daySection).join("") : "";
   const body = hasSchedule
-    ? `${titlePage(data)}<section class="schedule">${schedule}</section>${speakersSection(
+    ? `${titlePage(data)}${officersSection(data.officers)}<section class="schedule">${schedule}</section>${speakersSection(
         data.speakers,
       )}${sponsorsSection(data.sponsors)}`
     : emptyState(data);

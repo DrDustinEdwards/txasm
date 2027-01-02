@@ -22,6 +22,8 @@ test("the book's contents prints page numbers: nothing in its content rules is u
       year: 2027,
       meetingStartsAt: null,
       meetingEndsAt: null,
+      venueName: null,
+      city: null,
     },
     status: "published",
     sections: [{ id: "s", title: "Orals", codeRange: "UO 1", entries: [] }],

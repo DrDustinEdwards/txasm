@@ -13,6 +13,7 @@ import {
 import { runBatch, inList } from "@dustinedwards/site-runtime/d1";
 import { centralDay } from "../format";
 import { clockOf, sessionDay } from "../session-clock";
+import { createBranchOfficers } from "./officers";
 import { centralMoment, checkSessionTimes } from "./session-times";
 import {
   type AbstractSlot,
@@ -348,7 +349,7 @@ export function createProgram(db: DB) {
 
     async getProgramData(actor: Actor, editionId: string): Promise<ProgramBookData> {
       if (!isChair(actor, editionId)) throw new ForbiddenError();
-      const [ed, settingsRow, resolved, speakers, sponsors] = await Promise.all([
+      const [ed, settingsRow, resolved, speakers, sponsors, { officers }] = await Promise.all([
         db.query.edition.findFirst({ where: eq(schema.edition.id, editionId) }),
         db.query.platformSettings.findFirst({
           where: eq(schema.platformSettings.id, PLATFORM_SETTINGS_ID),
@@ -356,6 +357,7 @@ export function createProgram(db: DB) {
         loadPublicProgram(db, editionId),
         listEditionSpeakers(db, editionId),
         listEditionSponsors(db, editionId),
+        createBranchOfficers(db).getPage(),
       ]);
       if (!ed) throw new NotFoundError("meeting not found");
       const identity = settingsRow ? resolveSettings(settingsRow) : null;
@@ -371,6 +373,12 @@ export function createProgram(db: DB) {
           orgFullName: identity?.orgFullName ?? "",
           shortName: identity?.shortName ?? "",
         },
+        officers: officers.map(({ role, name, affiliation, email }) => ({
+          role,
+          name,
+          affiliation,
+          email,
+        })),
         days: programDays(resolved),
         speakers,
         sponsors,

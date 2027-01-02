@@ -141,6 +141,15 @@ test("the program PDF is out of date after anything it prints changes or goes, a
   const { id: lunch } = await named("Lunch");
   const { id: item } = await talkOf("Talks");
   const changes: [string, () => Promise<unknown>][] = [
+    [
+      "an officer added",
+      () =>
+        da.branchOfficers.create(admin, {
+          section: "officer",
+          role: "Archivist",
+          name: "Ana Quill",
+        }),
+    ],
     ["a speaker deleted", () => da.invitedSpeakers.remove(admin, guest.id)],
     ["an item deleted", () => post({ intent: "item-delete", itemId: item })],
     ["a session deleted", () => post({ intent: "session-delete", sessionId: lunch })],
