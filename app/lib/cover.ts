@@ -25,7 +25,7 @@ export function coverArt({ meetingName, dates, venueName, city, title }: CoverIn
     .flatMap((fact) => fact?.trim() || [])
     .map(
       (fact, line) =>
-        `<text x="357.5" y="${336 + line * 24}" text-anchor="middle" font-family="Source Serif 4" font-size="16" style="fill:var(--text-muted)">${escapeHtml(
+        `<text x="357.5" y="${336 + line * 24}" text-anchor="middle" font-family="'Source Serif 4'" font-size="16" style="fill:var(--text-muted)">${escapeHtml(
           fact,
         )}</text>`,
     )
@@ -41,10 +41,10 @@ export function coverArt({ meetingName, dates, venueName, city, title }: CoverIn
   <text x="388.8" y="136" text-anchor="start" font-family="Inter" font-size="44" font-weight="600" letter-spacing="-0.44" style="fill:var(--brand-red)">Branch</text>
   <text x="357.5" y="166" text-anchor="middle" font-family="Inter" font-size="13" font-weight="500" letter-spacing="2.86" style="fill:var(--text-muted)">${escapeHtml(PARENT_ORGANIZATION.toUpperCase())}</text>
   <line x1="240" y1="202" x2="475" y2="202" style="stroke:var(--text-muted);stroke-width:1" />
-  <text x="357.5" y="264" text-anchor="middle" font-family="Source Serif 4" font-size="46" font-weight="600" style="fill:var(--brand-red)">${escapeHtml(
+  <text x="357.5" y="264" text-anchor="middle" font-family="'Source Serif 4'" font-size="46" font-weight="600" style="fill:var(--brand-red)">${escapeHtml(
     title,
   )}</text>
-  <text x="357.5" y="308" text-anchor="middle" font-family="Source Serif 4" font-size="23" style="fill:var(--text)">${escapeHtml(
+  <text x="357.5" y="308" text-anchor="middle" font-family="'Source Serif 4'" font-size="23" style="fill:var(--text)">${escapeHtml(
     meetingName,
   )}</text>
   ${facts}
@@ -54,7 +54,7 @@ export function coverArt({ meetingName, dates, venueName, city, title }: CoverIn
 /** The branch's mark at the top of the book's and the program's second page: the cover stays type and flag only. */
 export const pageMark = (): string => `<p class="page-mark">${PRINT_LOGO}</p>`;
 
-// The four self-hosted @font-face rules the cover and book depend on. Bundled
+// The five self-hosted @font-face rules the cover and book depend on. Bundled
 // woff2 under public/fonts, served same-origin, so the headless PDF has zero
 // network font dependency. font-display: block so text never paints in a
 // fallback face before the real font loads.
@@ -62,6 +62,7 @@ export function coverFontFaces(): string {
   return `
     @font-face { font-family: "Source Serif 4"; font-style: normal; font-weight: 400; font-display: block; src: url("/fonts/source-serif-4-latin-400.woff2") format("woff2"); }
     @font-face { font-family: "Source Serif 4"; font-style: normal; font-weight: 600; font-display: block; src: url("/fonts/source-serif-4-latin-600.woff2") format("woff2"); }
+    @font-face { font-family: "Source Serif 4"; font-style: italic; font-weight: 400; font-display: block; src: url("/fonts/source-serif-4-latin-400-italic.woff2") format("woff2"); }
     @font-face { font-family: "Inter"; font-style: normal; font-weight: 500; font-display: block; src: url("/fonts/inter-latin-500.woff2") format("woff2"); }
     @font-face { font-family: "Inter"; font-style: normal; font-weight: 600; font-display: block; src: url("/fonts/inter-latin-600.woff2") format("woff2"); }
   `;
@@ -102,8 +103,8 @@ export function printBaseStyles(meetingName: string): string {
     @page {
       size: ${PAPER.css};
       margin: 20mm 18mm 18mm 18mm;
-      @top-center { content: "${header}"; font-family: Arial, sans-serif; font-size: 8.5pt; color: #666; }
-      @bottom-center { content: counter(page); font-family: Arial, sans-serif; font-size: 8.5pt; color: #666; }
+      @top-center { content: "${header}"; font-family: Inter, Arial, sans-serif; font-size: 8.5pt; color: #666; }
+      @bottom-center { content: counter(page); font-family: Inter, Arial, sans-serif; font-size: 8.5pt; color: #666; }
     }
     @page :first { @top-center { content: none; } }
 `;

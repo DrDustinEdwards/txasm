@@ -190,8 +190,8 @@ function titlePage(data: ProgramBookData): string {
 function printStyles(meetingName: string): string {
   return `
     ${printBaseStyles(meetingName)}
-    html { font-family: Georgia, "Times New Roman", serif; color: #111; }
-    h1, h2, h3, h4 { font-family: "Helvetica Neue", Arial, sans-serif; color: #111; }
+    html { font-family: "Source Serif 4", Georgia, "Times New Roman", serif; color: #111; }
+    h1, h2, h3, h4 { font-family: Inter, Arial, sans-serif; color: #111; }
 
     .doc-note { padding-top: 12pt; font-size: 11pt; color: #555; }
 
@@ -201,7 +201,7 @@ function printStyles(meetingName: string): string {
     .day-heading { font-size: 15pt; border-bottom: 2px solid #222; padding-bottom: 3pt; margin: 0 0 10pt; break-after: avoid; }
 
     .slot { margin: 0 0 12pt; break-inside: avoid; }
-    .slot-heading { font-family: Arial, sans-serif; font-size: 9.5pt; color: #444; margin: 0 0 4pt; }
+    .slot-heading { font-family: Inter, Arial, sans-serif; font-size: 9.5pt; color: #444; margin: 0 0 4pt; }
     .slot-tracks { color: #777; }
 
     /* Paged.js does not reliably keep a heading with what follows, so each day, and each slot too long for one page,
@@ -213,16 +213,16 @@ function printStyles(meetingName: string): string {
 
     .session { border: 1px solid #ccc; border-radius: 3px; padding: 6pt 8pt; margin: 0 0 8pt; break-inside: avoid; }
     .session-title { font-size: 11.5pt; margin: 0 0 2pt; break-after: avoid; }
-    .session-meta { font-family: Arial, sans-serif; font-size: 8.5pt; color: #555; margin: 0 0 2pt; }
-    .session-moderator { font-family: Arial, sans-serif; font-size: 8.5pt; color: #555; margin: 0 0 4pt; font-style: italic; }
+    .session-meta { font-family: Inter, Arial, sans-serif; font-size: 8.5pt; color: #555; margin: 0 0 2pt; }
+    .session-moderator { font-family: Inter, Arial, sans-serif; font-size: 8.5pt; color: #555; margin: 0 0 4pt; font-style: italic; }
 
     .items { list-style: none; margin: 4pt 0 0; padding: 0; }
     .item { margin: 0 0 4pt; padding: 0 0 4pt; border-bottom: 1px dotted #ddd; break-inside: avoid; }
     .item:last-child { border-bottom: none; }
-    .item-time { font-family: Arial, sans-serif; font-size: 8pt; color: #666; margin-right: 5pt; }
+    .item-time { font-family: Inter, Arial, sans-serif; font-size: 8pt; color: #666; margin-right: 5pt; }
     .kind {
       display: inline-block; margin-right: 5pt; padding: 0 4pt;
-      font-family: Arial, sans-serif; font-size: 7pt; text-transform: uppercase;
+      font-family: Inter, Arial, sans-serif; font-size: 7pt; text-transform: uppercase;
       letter-spacing: 0.04em; color: #444; border: 1px solid #bbb; border-radius: 3px;
       vertical-align: middle;
     }
@@ -235,7 +235,7 @@ function printStyles(meetingName: string): string {
     .officer-list { list-style: none; margin: 0; padding: 0; column-count: 2; column-gap: 12mm; }
     .officer { break-inside: avoid; margin: 0 0 14pt; overflow-wrap: anywhere; }
     .officer p { margin: 0; }
-    .officer-role { font-family: Arial, sans-serif; font-size: 9pt; color: #555; }
+    .officer-role { font-family: Inter, Arial, sans-serif; font-size: 9pt; color: #555; }
     .officer-name { font-size: 11pt; font-weight: bold; }
     .officer-line { font-size: 9.5pt; }
 
@@ -243,7 +243,7 @@ function printStyles(meetingName: string): string {
     .speaker-list { list-style: none; margin: 0; padding: 0; }
     .speaker { margin: 0 0 10pt; break-inside: avoid; }
     .speaker-name { font-size: 11pt; font-weight: bold; margin: 0; }
-    .speaker-line { font-family: Arial, sans-serif; font-size: 9pt; color: #555; margin: 0 0 2pt; }
+    .speaker-line { font-family: Inter, Arial, sans-serif; font-size: 9pt; color: #555; margin: 0 0 2pt; }
     .speaker-talk { font-style: italic; margin: 0 0 2pt; }
     .speaker-bio { font-size: 9.5pt; text-align: justify; }
 

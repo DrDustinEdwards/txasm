@@ -181,7 +181,7 @@ function arrangedPrintStyles(meetingName: string): string {
     .abstract-number { color: #444; font-variant-numeric: tabular-nums; }
     .presentation {
       display: inline-block; margin-left: 6pt; padding: 0 5pt;
-      font-family: Arial, sans-serif; font-size: 7.5pt; text-transform: uppercase;
+      font-family: Inter, Arial, sans-serif; font-size: 7.5pt; text-transform: uppercase;
       letter-spacing: 0.04em; color: #444; border: 1px solid #bbb; border-radius: 3px;
       vertical-align: middle;
     }
