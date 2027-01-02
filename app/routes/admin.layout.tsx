@@ -1,5 +1,7 @@
 import { useAdminHelp } from "~/components/admin-help";
 import { RouteAnnouncer } from "~/components/route-announcer";
+import { ViewAsBanner } from "~/components/view-as-banner";
+import { VIEW_AS_LABELS, VIEW_AS_PATH, VIEW_AS_ROLES } from "~/lib/view-as";
 import { PRIVATE_PAGE_HEADERS } from "@dustinedwards/site-runtime/edge-cache";
 import {
   Icon,
@@ -293,6 +295,20 @@ function Shell({
   const host = useCommandHost(commands);
   const { help, tour } = useAdminHelp(currentId, editionId ?? meetings[0]?.id);
 
+  // View As is offered to an admin, for the open meeting, or the first on the list when none is open.
+  const viewing = isAdmin ? (meetings.find((m) => m.id === editionId) ?? meetings[0]) : undefined;
+  const viewAs = viewing
+    ? {
+        appLabel: `View ${viewing.name} As`,
+        appLinks: VIEW_AS_ROLES.map((role) => ({
+          label: VIEW_AS_LABELS[role],
+          action: VIEW_AS_PATH,
+          method: "post" as const,
+          fields: { intent: "start", role, editionId: viewing.id },
+        })),
+      }
+    : {};
+
   const switchers = editionId
     ? [
         {
@@ -354,11 +370,13 @@ function Shell({
               name: email,
               initials: initials(null, email),
               signOutAction: "/signout",
+              ...viewAs,
             }
           : undefined
       }
     >
       <div className="cap-admin-page">
+        <ViewAsBanner />
         {editionId && loaderData.testMeetings.includes(editionId) ? <LazyTestBanner /> : null}
         <RouteAnnouncer />
         {splash ? <RouteSplash mark={{ src: "/txasm-mark.svg", alt: "" }} /> : children}

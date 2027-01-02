@@ -108,20 +108,96 @@ test("a meeting's chair or an admin reads who holds its roles", async () => {
   assert.ok((await da.roles.listForEdition(chair, "ed-a")).length > 0);
 });
 
-test("a grant needs an address with an account and a meeting that exists", async () => {
+test("a grant needs an email address and a meeting that exists", async () => {
+  for (const email of [" ", "not an address"]) {
+    await assert.rejects(
+      da.roles.grant(admin, { email, role: "reviewer", editionId: "ed-a" }),
+      ValidationError,
+    );
+  }
   await assert.rejects(
-    da.roles.grant(admin, { email: " ", role: "reviewer", editionId: "ed-a" }),
-    ValidationError,
-  );
-  await assert.rejects(
-    da.roles.grant(admin, { email: "nobody@example.com", role: "reviewer", editionId: "ed-a" }),
+    da.roles.grant(admin, { email: "new@example.com", role: "reviewer", editionId: "ed-none" }),
     NotFoundError,
   );
-  await assert.rejects(
-    da.roles.grant(admin, { email: "reader@example.com", role: "reviewer", editionId: "ed-none" }),
-    NotFoundError,
+  // A refused grant makes no account.
+  assert.equal(
+    await db.prepare("SELECT id FROM user WHERE email = 'new@example.com'").first(),
+    null,
   );
-  assert.deepEqual(await grants("u-reader"), []);
+});
+
+test("a role can go to someone who has not signed in: the account of that address is made once", async () => {
+  const first = await da.roles.grant(admin, {
+    email: "Later@Example.com",
+    role: "judge",
+    editionId: "ed-b",
+  });
+  const again = await da.roles.grant(admin, {
+    email: "later@example.com",
+    role: "judge",
+    editionId: "ed-b",
+  });
+  assert.equal(again.userId, first.userId);
+  assert.deepEqual(
+    await db
+      .prepare("SELECT email, email_verified FROM user WHERE id = ?")
+      .bind(first.userId)
+      .first(),
+    { email: "later@example.com", email_verified: 0 },
+  );
+});
+
+test("an account with no name is named by the person its address is on file for", async () => {
+  await db.batch([
+    db.prepare(
+      "INSERT INTO person (id, display_name, institution, created_at, updated_at) VALUES ('p-rowan', 'Rowan Sample', 'Sample State University', 1, 1), ('p-typed', 'Typed Claim', NULL, 1, 1)",
+    ),
+    db.prepare(
+      "INSERT INTO person_email (id, person_id, email, source, verified, created_at) VALUES ('e1', 'p-rowan', 'rs@example.com', 'imported', 0, 1), ('e2', 'p-typed', 'tc@example.com', 'account', 0, 1)",
+    ),
+  ]);
+  for (const email of ["rs@example.com", "tc@example.com"]) {
+    for (const role of ["chair", "reviewer"] as const) {
+      await da.roles.grant(admin, { email, role, editionId: "ed-b" });
+    }
+  }
+  const named = (rows: { email: string; name: string | null }[]) =>
+    Object.fromEntries(rows.map((r) => [r.email, r.name]));
+  // An address somebody only typed on /account names nobody.
+  for (const rows of [
+    await da.roles.listForEdition(admin, "ed-b"),
+    await da.roles.listOrganizers("ed-b"),
+    await da.roles.listReviewersForEdition(admin, "ed-b"),
+  ]) {
+    assert.equal(named(rows)["rs@example.com"], "Rowan Sample");
+    assert.equal(named(rows)["tc@example.com"], null);
+  }
+});
+
+test("the person search finds by name and by address, for a role giver only", async () => {
+  await db.batch([
+    db.prepare(
+      "INSERT INTO person (id, display_name, institution, created_at, updated_at) VALUES ('p-quill', 'Avery Quill', 'Example College', 1, 1)",
+    ),
+    db.prepare(
+      "INSERT INTO person_email (id, person_id, email, source, verified, preferred, created_at) VALUES ('e3', 'p-quill', 'avery.q@example.org', 'imported', 0, 0, 1)",
+    ),
+  ]);
+  const expected = { name: "Avery Quill", school: "Example College", email: "avery.q@example.org" };
+  assert.deepEqual(await da.roles.findPeople(admin, "ed-a", "quill"), [expected]);
+  assert.deepEqual(await da.roles.findPeople(chair, "ed-a", "avery.q@"), [expected]);
+  // An account with no name is found through its person record, once.
+  assert.deepEqual(await da.roles.findPeople(admin, "ed-a", "Rowan"), [
+    { name: "Rowan Sample", school: "Sample State University", email: "rs@example.com" },
+  ]);
+  assert.deepEqual(await da.roles.findPeople(admin, "ed-a", "rs@"), [
+    { name: "Rowan Sample", school: "Sample State University", email: "rs@example.com" },
+  ]);
+  assert.ok((await da.roles.findPeople(admin, "ed-a", "example")).length <= 8);
+  assert.deepEqual(await da.roles.findPeople(admin, "ed-a", "q"), []);
+  for (const who of [chairB, reader]) {
+    await assert.rejects(da.roles.findPeople(who, "ed-a", "quill"), ForbiddenError);
+  }
 });
 
 test("a revoke takes one meeting's grant and leaves another's, and a grant after it is active again", async () => {

@@ -172,7 +172,7 @@ test("the access button goes through the roles layer, and only for an admin", as
   const state = async (id: string, as = admin) =>
     (await da.meetingRoles.listForEdition(as, "ed-a")).find((r) => r.id === id)?.access;
   assert.deepEqual(await state(reviewer.id), { grant: "reviewer", state: "off" });
-  assert.deepEqual(await state(stranger.id), { grant: "reviewer", state: "noAccount" });
+  assert.deepEqual(await state(stranger.id), { grant: "reviewer", state: "off" });
   assert.deepEqual(await state(noEmail.id), { grant: "chair", state: "noEmail" });
   assert.deepEqual(await state(judge.id), { grant: "judge", state: "off" });
   // A moderator's role carries no access.
@@ -183,10 +183,10 @@ test("the access button goes through the roles layer, and only for an admin", as
   await assert.rejects(da.meetingRoles.setAccess(chair, reviewer.id, true), ForbiddenError);
   await assert.rejects(da.meetingRoles.setAccess(admin, moderator.id, true), ValidationError);
   await assert.rejects(da.meetingRoles.setAccess(admin, noEmail.id, true), ValidationError);
-  // The roles layer's own refusal: no account under that address.
-  await assert.rejects(da.meetingRoles.setAccess(admin, stranger.id, true), {
-    name: "NotFoundError",
-  });
+  // Someone who has not signed in can be given it: the account of their address is made.
+  await da.meetingRoles.setAccess(admin, stranger.id, true);
+  assert.deepEqual(await state(stranger.id), { grant: "reviewer", state: "on" });
+  await da.meetingRoles.setAccess(admin, stranger.id, false);
 
   await assert.rejects(
     da.meetingRoles.setAccess(admin, reviewer.id, true, {

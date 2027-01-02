@@ -13,6 +13,15 @@ export const isTestLinkPath = (pathname: string) =>
 /** One cookie for each test meeting, so the link of one never opens another. */
 export const testCookieName = (editionId: string) => `tm_${editionId}`;
 
+/** One cookie's value from a Cookie header. */
+export function cookieValue(header: string | null, name: string): string | null {
+  for (const part of (header ?? "").split(";")) {
+    const at = part.indexOf("=");
+    if (at > 0 && part.slice(0, at).trim() === name) return part.slice(at + 1).trim();
+  }
+  return null;
+}
+
 /**
  * What the cookie holds: a digest of the link's token, never the token. A cookie value that gets out (a log, a shared
  * browser) is not the link, so it cannot be passed on as one, and the server compares it with the digest of the token.

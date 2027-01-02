@@ -3,6 +3,7 @@ import type { FieldError } from "../field-errors";
 import { OFFICER_AREAS, OFFICER_AREA_NAMES, type OfficerArea } from "../officer-areas";
 import { and, eq, inArray } from "drizzle-orm";
 import * as schema from "../../db/schema";
+import type { ViewAs } from "../view-as";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 
 export type DB = DrizzleD1Database<typeof schema>;
@@ -99,6 +100,14 @@ export interface Actor {
   grants: Grant[];
   /** What a current officer may open; absent or empty for everyone else. An admin needs none. */
   areas?: OfficerArea[];
+}
+
+/**
+ * The actor an admin sees the site as (View As): the chosen role on the chosen meeting and nothing else, under the
+ * admin's own id, so what they write is still recorded as theirs. A member holds no role.
+ */
+export function viewAsActor(userId: string, { role, editionId }: ViewAs): Actor {
+  return { userId, grants: role === "member" ? [] : [{ role, editionId }], areas: [] };
 }
 
 // `admin` comes from the env's admin list (getActor in ../data-access.ts), never

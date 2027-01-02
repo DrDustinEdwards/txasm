@@ -49,7 +49,7 @@ export const ABSTRACT_SECTIONS: FeatureSection[] = [
       },
       {
         name: "Add Roles",
-        text: "A meeting's chairs set it up: its stage, dates, settings, abstract topics, fees, and roles. Add chairs, reviewers, and judges by email on its Roles page. The person is emailed and must have signed in once.",
+        text: "A meeting's chairs set it up: its stage, dates, settings, abstract topics, fees, and roles. Add chairs, reviewers, and judges on its Roles page, by searching for a name or typing an email. The person is emailed, and signs in with that address to use the role.",
         tag: "Admins",
         page: "roles",
       },

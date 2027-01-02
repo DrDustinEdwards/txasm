@@ -15,6 +15,7 @@ import { errorPageTitle, SITE_ORIGIN, setSiteOrigin } from "~/lib/site-meta";
 import { setMeetingZone } from "~/lib/format";
 import { setOrganization } from "~/lib/brand";
 import { testMeetingGuard } from "~/lib/test-meeting-guard.server";
+import { viewingAsLine } from "~/lib/view-as-line.server";
 // Inter from txasm's own origin (Fontsource, the file Google Fonts serves, bundled under /assets/): no stylesheet
 // from fonts.googleapis.com blocking the first paint, and no second origin to connect to. The variable file carries
 // Inter's optical sizes, as the Google request asked for.
@@ -48,7 +49,14 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const { env } = context.get(cloudflareContext);
   const settings = context.get(settingsContext) ?? (await getDataAccess(env).settings.get());
   // The origin this page was served from, for the share card's address (pageHead), and the site's own.
-  return { theme, settings, origin: new URL(request.url).origin, siteOrigin: SITE_ORIGIN };
+  const viewingAs = await viewingAsLine(request);
+  return {
+    theme,
+    settings,
+    viewingAs,
+    origin: new URL(request.url).origin,
+    siteOrigin: SITE_ORIGIN,
+  };
 }
 
 // Paths a hovered link must not prefetch (a prefetch runs the loader), beyond the family's

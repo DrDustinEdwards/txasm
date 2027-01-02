@@ -6,7 +6,8 @@
 // assembles them and is the only entry point the rest of the app imports.
 import { adminEmails } from "@dustinedwards/site-runtime/access";
 import { getDb } from "../db/index.server";
-import { type Actor, type DB, loadActor } from "./data-access/core";
+import { type Actor, type DB, loadActor, viewAsActor } from "./data-access/core";
+import type { ViewAs } from "./view-as";
 import { createAbstracts } from "./data-access/abstracts";
 import { createReviews } from "./data-access/reviews";
 import { createInstitutions } from "./data-access/institutions";
@@ -193,10 +194,17 @@ export function getDataAccess(env: Env) {
 
 // Platform admin is ADMIN_EMAIL or a CO_OWNER_EMAILS address, read on every
 // request as the other sites do; chair and reviewer are grants in D1.
-export function getActor(env: Env, user: { id: string; email: string }): Promise<Actor> {
-  return loadActor(getDb(env), user.id, {
-    admin: adminEmails(env).includes(user.email.trim().toLowerCase()),
-  });
+export const isAdminAddress = (env: Env, email: string) =>
+  adminEmails(env).includes(email.trim().toLowerCase());
+
+// `viewAs` is set only on an admin's own session (getSessionUser, auth.server.ts); on anyone else it is read past.
+export function getActor(
+  env: Env,
+  user: { id: string; email: string; viewAs?: ViewAs | null },
+): Promise<Actor> {
+  const admin = isAdminAddress(env, user.email);
+  if (admin && user.viewAs) return Promise.resolve(viewAsActor(user.id, user.viewAs));
+  return loadActor(getDb(env), user.id, { admin });
 }
 
 // The admin API's caller (app/lib/admin-api.server.ts): the account of ADMIN_EMAIL, the site's main admin, with its grants

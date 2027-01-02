@@ -135,7 +135,7 @@ export const GUIDES: Guide[] = [
       },
       {
         title: "Add Your People",
-        text: "Add reviewers, judges, and other chairs by email. Each is emailed, and must have signed in to the site once before you can add them.",
+        text: "Add reviewers, judges, and other chairs by name or email. Each is emailed, and signs in with that address to use the role.",
         page: "roles",
       },
       {

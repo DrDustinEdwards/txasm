@@ -32,6 +32,20 @@ export async function assertTakesEntries(db: DB, editionId: string) {
   return ed;
 }
 
+/** The account of an address, made here when there is none: only a sign-in from that address opens it. */
+export async function accountFor(db: DB, email: string, name: string): Promise<string> {
+  await db
+    .insert(schema.user)
+    .values({ id: crypto.randomUUID(), name, email })
+    .onConflictDoNothing();
+  const account = await db.query.user.findFirst({
+    columns: { id: true },
+    where: eq(schema.user.email, email),
+  });
+  if (!account) throw new NotFoundError();
+  return account.id;
+}
+
 // An abstract an organizer submits for someone who cannot do it on the site. It belongs to the account of the address
 // typed (made here when there is none; only a sign-in from that address opens it), and nobody is emailed until it is
 // submitted.
@@ -50,16 +64,8 @@ export function createAbstractsEntered(db: DB) {
       if (!isEmail(email)) errors.push({ id: "email", text: "Enter a valid email address." });
       if (errors.length > 0 || !firstName || !lastName) throw new FieldErrors(errors);
 
-      await db
-        .insert(schema.user)
-        .values({ id: crypto.randomUUID(), name: `${firstName} ${lastName}`, email })
-        .onConflictDoNothing();
-      const author = await db.query.user.findFirst({
-        columns: { id: true },
-        where: eq(schema.user.email, email),
-      });
-      if (!author) throw new NotFoundError();
-      if (author.id === actor.userId) {
+      const authorId = await accountFor(db, email, `${firstName} ${lastName}`);
+      if (authorId === actor.userId) {
         throw new FieldErrors([
           { id: "email", text: "This is your own address. Submit your own from My Abstracts." },
         ]);
@@ -69,14 +75,14 @@ export function createAbstractsEntered(db: DB) {
         db.insert(schema.abstract).values({
           id,
           editionId,
-          submitterId: author.id,
+          submitterId: authorId,
           enteredById: actor.userId,
           title: "",
           status: "draft",
         }),
         db.insert(schema.author).values({
           abstractId: id,
-          userId: author.id,
+          userId: authorId,
           firstName,
           lastName,
           email,

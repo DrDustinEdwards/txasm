@@ -39,7 +39,7 @@ const ROLE_GRANTS: Partial<Record<MeetingRole, GrantableRole>> = {
 
 /** Where a row's person stands with the access its role carries; only an admin is told. */
 type Access =
-  | { grant: GrantableRole; state: "noEmail" | "noAccount" | "off" | "on" }
+  | { grant: GrantableRole; state: "noEmail" | "off" | "on" }
   | { grant: null; state: null };
 
 const text = (value: string | null | undefined, max = 200) =>
@@ -195,28 +195,16 @@ export function createMeetingRoles(db: DB) {
       if (!isAdmin(actor))
         return rows.map((row) => ({ ...row, grantedUserId: null, access: none }));
 
-      const emails = [
-        ...new Set(rows.filter((row) => ROLE_GRANTS[row.role]).flatMap((row) => row.email ?? [])),
-      ];
-      const [grants, users] = await Promise.all([
-        roles.listForEdition(actor, editionId),
-        db
-          .select({ email: schema.user.email })
-          .from(schema.user)
-          .where(inList(schema.user.email, emails)),
-      ]);
+      const grants = await roles.listForEdition(actor, editionId);
       const held = new Set(grants.map((g) => `${g.role}:${g.email}`));
-      const accounts = new Set(users.map((u) => u.email));
       return rows.map((row) => {
         const grant = ROLE_GRANTS[row.role];
         if (!grant) return { ...row, access: none };
         const state = !row.email
           ? ("noEmail" as const)
-          : !accounts.has(row.email)
-            ? ("noAccount" as const)
-            : held.has(`${grant}:${row.email}`)
-              ? ("on" as const)
-              : ("off" as const);
+          : held.has(`${grant}:${row.email}`)
+            ? ("on" as const)
+            : ("off" as const);
         const access: Access = { grant, state };
         return { ...row, access };
       });

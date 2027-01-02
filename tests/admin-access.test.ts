@@ -179,3 +179,78 @@ test("a past officer with no end year is listed by the year they started", async
   const html = renderToStaticMarkup(React.createElement(Page, { loaderData } as never));
   assert.deepEqual(html.match(/Older|Newer|Undated/g), ["Newer", "Older", "Undated"]);
 });
+
+// View As: the admin's session behaves as one role on one meeting (app/lib/view-as.server.ts).
+const cookieOf = (who: string) => request("/", who).headers.get("cookie")!;
+const viewing = (path: string, view: string, who = "admin", init: RequestInit = {}) =>
+  request(path, undefined, { ...init, headers: { cookie: `${cookieOf(who)}; ${view}` } });
+
+async function startViewing(role: string, who = "admin") {
+  const { action } = await import("../app/routes/view-as");
+  return action({
+    request: post("/view-as", who, { intent: "start", role, editionId: EDITION }),
+    params: {},
+    context: asRouteContext(),
+  } as never);
+}
+
+test("View As narrows an admin to a chair of the meeting, and Exit gives the admin back", async () => {
+  const response = await startViewing("chair");
+  assert.equal(response.headers.get("location"), `/admin/editions/${EDITION}`);
+  const set = response.headers.get("set-cookie")!;
+  assert.match(set, /HttpOnly; Secure; SameSite=Lax/);
+  const view = set.split(";")[0]!;
+  const auth = await import("../app/lib/auth.server");
+
+  assert.ok((await auth.requireChair(viewing("/x", view), EDITION)).actor);
+  assert.ok((await auth.requireRoleGiver(viewing("/x", view), EDITION)).actor);
+  const refused = await refusal(() => auth.requireAdmin(viewing("/admin/settings", view)));
+  assert.equal(refused?.status, 403);
+  assert.equal(
+    (await refusal(() => auth.requireChair(viewing("/x", view), "ed-other")))?.status,
+    403,
+  );
+  const context = await auth.getUserContext(viewing("/x", view));
+  assert.equal(context.isAdmin, false);
+  assert.deepEqual(context.chairOf, [EDITION]);
+  assert.equal(context.actor?.userId, context.user?.id);
+  const { viewingAsLine } = await import("../app/lib/view-as-line.server");
+  assert.equal(await viewingAsLine(viewing("/x", view)), "Viewing as Chair of CSV meeting");
+
+  const { action } = await import("../app/routes/view-as");
+  const exit = await action({
+    request: viewing("/view-as", view, "admin", {
+      method: "POST",
+      body: new URLSearchParams({ intent: "exit" }),
+    }),
+    params: {},
+    context: asRouteContext(),
+  } as never);
+  assert.match(exit.headers.get("set-cookie")!, /Max-Age=0/);
+  assert.ok((await auth.requireAdmin(request("/admin/settings", "admin"))).actor);
+});
+
+test("View As as a member holds nothing", async () => {
+  const view = (await startViewing("member")).headers.get("set-cookie")!.split(";")[0]!;
+  const auth = await import("../app/lib/auth.server");
+  const context = await auth.getUserContext(viewing("/x", view));
+  assert.deepEqual(context.actor?.grants, []);
+  assert.equal((await refusal(() => auth.requireChair(viewing("/x", view), EDITION)))?.status, 403);
+});
+
+test("only an admin through Access can start View As, and the cookie counts for that sign-in alone", async () => {
+  await assert.rejects(startViewing("chair", "reader"), (error: Response) => error.status === 403);
+  const view = (await startViewing("chair")).headers.get("set-cookie")!.split(";")[0]!;
+  const auth = await import("../app/lib/auth.server");
+  // Another session (as after signing out and in again), a changed role, and no Access: each reads as no View As.
+  assert.equal((await auth.getSessionUser(viewing("/x", view, "reader")))?.viewAs, undefined);
+  assert.equal(
+    (await refusal(() => auth.requireChair(viewing("/x", view, "reader"), EDITION)))?.status,
+    403,
+  );
+  const changed = view.replace("=chair.", "=judge.");
+  assert.equal((await auth.getSessionUser(viewing("/x", changed)))?.viewAs, undefined);
+  access(false);
+  assert.equal((await auth.getSessionUser(viewing("/x", view)))?.viewAs, undefined);
+  await assert.rejects(startViewing("chair"), (error: Response) => error.status === 302);
+});

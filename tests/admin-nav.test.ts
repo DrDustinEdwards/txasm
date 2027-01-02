@@ -212,6 +212,7 @@ test("every admin route is either in the menu or a page reached from one that is
     ["admin/editions/:editionId/judging/rubric", "a tab of Judging"],
     ["admin/editions/:editionId/judging/results", "a tab of Judging"],
     ["admin/editions/:editionId/review/:abstractId", "an abstract, from Abstracts"],
+    ["admin/editions/:editionId/roles/people", "the Roles page's person search"],
     ["admin/access", "Cloudflare Access sign-in"],
     ["admin/access/drift", "the Access drift check"],
     ["admin/editions/:editionId/book/preview", "the book's preview, from Abstract Book"],

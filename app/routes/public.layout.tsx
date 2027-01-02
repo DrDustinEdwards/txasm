@@ -27,6 +27,7 @@ import { routeHydrates } from "@dustinedwards/site-runtime/deferred-scripts";
 import { THEME_COOKIE, THEME_PREF_KEY, type Theme } from "~/lib/theme";
 import { errorPageTitle, siteLabelsOf } from "~/lib/site-meta";
 import { FramedErrorPage } from "~/components/framed-error-page";
+import { ViewAsBanner } from "~/components/view-as-banner";
 import {
   MeetingsPanel,
   meetingsGroups,
@@ -268,6 +269,7 @@ function Frame({
         wordmark={siteLabelsOf(settings).short}
         theme={rootData?.theme ?? null}
       />
+      <ViewAsBanner />
       {test ? (
         // Capsomer's banner as its own markup (banner.md), not the component: no page that is not a test meeting's
         // pays for the component's code.

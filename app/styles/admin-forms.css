@@ -158,3 +158,18 @@
 .bulk-confirm-rows li + li {
   margin-block-start: var(--space-1);
 }
+
+/* A search option with a long hint (the Roles page's people): on a phone the hint goes under the name, which Capsomer's
+   one-line option would otherwise squeeze to a letter a line. */
+@media (width < 48rem) {
+  .cap-combobox-popup .cap-option {
+    flex-wrap: wrap;
+  }
+  .cap-combobox-popup .cap-option-keys {
+    flex: 1 1 100%;
+    justify-content: start;
+    padding-inline-start: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
