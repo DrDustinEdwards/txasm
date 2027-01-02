@@ -25,7 +25,7 @@ export function meta({ matches }: Route.MetaArgs) {
 }
 
 /** The day this page's text last changed. */
-const UPDATED = "2027-01-01";
+const UPDATED = "2027-01-02";
 
 export async function loader({ context }: Route.LoaderArgs) {
   const { env } = context.get(cloudflareContext);
@@ -66,7 +66,7 @@ export default function Privacy({ loaderData }: Route.ComponentProps) {
           `Deleting your account clears the dietary needs, access needs, and emergency contact on your registrations at once. Your name and the email you registered with stay on the payment record until ${years} years after the meeting and are then removed from it. What was registered for and what was paid stay, with no name. Those three details are also cleared ${SENSITIVE_DAYS_AFTER_MEETING} days after the meeting ends, whether or not you delete your account.`,
           "A paid or no-charge registration makes you a member of the branch for a year past the end of that meeting. The site keeps a record of you as a person: your name, institution, and the email addresses you have used, so your registrations, abstracts, and service are joined up. Organizers can see these records and download the member list as a spreadsheet.",
           "A meeting's organizers may keep the name, email, and phone number of the people they plan it with, such as a venue or a caterer. Only the people who run the meeting see them.",
-          "Officers, award winners, and people who served at a meeting are named on public pages. Deleting your account removes every email address you added; an address the branch filed for you stays if you are named on one of those pages. The branch's own membership list may still hold your line.",
+          "Officers, award winners, and people who served at a meeting are named on public pages, and a meeting's chairs are listed with their sign-in email on its Registration page. Deleting your account removes every email address you added; an address the branch filed for you stays if you are named on one of those pages. The branch's own membership list may still hold your line.",
         ],
       },
       {

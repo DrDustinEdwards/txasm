@@ -401,3 +401,38 @@ test("Match Authors shows its result under its own heading, not the officers'", 
   assert.doesNotMatch(officers, /people created/);
   assert.match(authors, /0 people created/);
 });
+
+test("Registration names the meeting's chairs with mailto links, and has no block without one", async () => {
+  const React = await import("react");
+  Object.assign(globalThis, { React });
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { createRoutesStub } = await import("react-router");
+  const route = await import("../app/routes/registration-archive");
+  const { getDataAccess } = await import("../app/lib/data-access");
+  const { registrationInfo } = await import("../app/lib/registration-info.server");
+  const env = workerEnv as unknown as Env;
+  const da = getDataAccess(env);
+  const render = async () => {
+    const loaderData = await registrationInfo(da, env, await da.editions.get("csv-2027"), null);
+    const Stub = createRoutesStub([
+      {
+        path: "/",
+        Component: () => React.createElement(route.default as never, { loaderData } as never),
+      },
+    ]);
+    return renderToStaticMarkup(React.createElement(Stub));
+  };
+  assert.doesNotMatch(await render(), /Organizers|mailto:/);
+  await db.batch([
+    db.prepare(
+      "INSERT INTO user (id, email, name, created_at, updated_at) VALUES ('u-zed', 'zed@example.com', 'Zed Quill', 1, 1), ('u-abe', 'abe@example.com', 'Abe Quill', 1, 1)",
+    ),
+    db.prepare(
+      `INSERT INTO role_grant (id, user_id, role, edition_id, created_at) VALUES ('g-zed', 'u-zed', 'chair', '${EDITION}', 1), ('g-abe', 'u-abe', 'chair', '${EDITION}', 1)`,
+    ),
+  ]);
+  assert.match(
+    await render(),
+    /Organizers.*Abe Quill <a href="mailto:abe@example\.com">abe@example\.com<\/a>.*Zed Quill <a href="mailto:zed@example\.com">/,
+  );
+});

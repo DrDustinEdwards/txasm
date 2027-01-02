@@ -68,12 +68,13 @@ export async function registrationInfo(
   preview: { slug: string; page: PublishedPage } | null,
 ) {
   const slug = registrationPageSlug(edition);
-  const [page, settings, allFees, topics, awards] = await Promise.all([
+  const [page, settings, allFees, topics, awards, organizers] = await Promise.all([
     preview?.slug === slug ? preview.page : da.pages.published(slug),
     da.settings.get(),
     da.registrationCategories.listOpen(edition.id),
     da.abstractCategories.listForSubmission(edition.id),
     da.awards.listAll(),
+    da.roles.listOrganizers(edition.id),
   ]);
   const fees = allFees.filter((fee) => fee.kind === "attendance");
   // Registration is open only with a fee to pick: a meeting opened before its fees are set is "not open yet".
@@ -93,6 +94,7 @@ export async function registrationInfo(
       payOnline: allFees.some((fee) => fee.priceCents > 0)
         ? onlinePayLabel(env, edition.isTest)
         : null,
+      organizers,
       topics: topics.map((topic) => topic.name),
       studentAwards: awards
         .filter((award) => award.forStudents)
