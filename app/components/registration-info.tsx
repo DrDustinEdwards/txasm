@@ -67,6 +67,8 @@ function FeeTable({ fees, addons }: Pick<Info["meeting"], "fees" | "addons">) {
   );
 }
 
+const CLOSED = { notYet: "Not open yet", closed: "Closed" } as const;
+
 /**
  * A meeting's Registration Information, laid out as the old site's Registration page: the meeting on the navy band
  * under the title, its dates, registration and abstract submission as two cards side by side with one action each at
@@ -116,22 +118,16 @@ export function RegistrationInfo({ meeting, page }: Info) {
           ) : null}
           <div className="ri-action">
             {meeting.registration === "open" ? (
-              <>
-                <ButtonLink
-                  to={`/meetings/${meeting.slug}/register`}
-                  variant="primary"
-                  size="lg"
-                  data-no-prefetch
-                >
-                  Register Online
-                </ButtonLink>
-                <p className="ri-note">
-                  One account can register several people and pay once
-                  {meeting.payOnline ? ` with ${meeting.payOnline}` : ""}.
-                </p>
-              </>
+              <ButtonLink
+                to={`/meetings/${meeting.slug}/register`}
+                variant="primary"
+                size="lg"
+                data-no-prefetch
+              >
+                Register Online
+              </ButtonLink>
             ) : (
-              <Button variant="primary" size="lg" disabledReason={meeting.registrationNote}>
+              <Button variant="primary" size="lg" disabledReason={CLOSED[meeting.registration]}>
                 Register Online
               </Button>
             )}
@@ -143,28 +139,25 @@ export function RegistrationInfo({ meeting, page }: Info) {
             <Title as="h2" id="ri-submit" size={4}>
               Abstract Submission
             </Title>
-            <p className="ri-note">{meeting.wordLimit} word limit.</p>
             <div className="ri-action">
               {meeting.submission === "open" ? (
                 <ButtonLink to={`/submit/${meeting.slug}`} variant="primary" size="lg">
                   Submit Abstract
                 </ButtonLink>
               ) : (
-                <Button variant="primary" size="lg" disabledReason={meeting.submissionNote}>
+                <Button variant="primary" size="lg" disabledReason={CLOSED[meeting.submission]}>
                   Submit Abstract
                 </Button>
               )}
               {meeting.programOut ? (
-                <div className="cap-cluster">
-                  <ButtonLink to={`/meetings/${meeting.slug}/program`} size="lg">
-                    Program
-                  </ButtonLink>
-                  {meeting.abstractsOut ? (
-                    <ButtonLink to={`/meetings/${meeting.slug}/abstracts`} size="lg">
-                      Abstracts
-                    </ButtonLink>
-                  ) : null}
-                </div>
+                <ButtonLink to={`/meetings/${meeting.slug}/program`} size="lg">
+                  Program
+                </ButtonLink>
+              ) : null}
+              {meeting.abstractsOut ? (
+                <ButtonLink to={`/meetings/${meeting.slug}/abstracts`} size="lg">
+                  Abstracts
+                </ButtonLink>
               ) : null}
             </div>
           </section>
