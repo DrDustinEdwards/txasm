@@ -11,6 +11,8 @@ const edition = {
   year: 2027,
   meetingStartsAt: null,
   meetingEndsAt: null,
+  venueName: "Sample Camp",
+  city: "Sample City, TX",
 } as const;
 const entry = {
   code: "P1",
@@ -43,12 +45,54 @@ test("a book's headings are Title Case and an oral or a poster takes the vocabul
     entryCount: 2,
   } as never);
   assert.match(html, />Author Index</);
-  // The branch's mark closes the book, after the index, and is not on the cover.
-  assert.ok(html.indexOf('class="closing-mark"') > html.indexOf(">Author Index<"));
-  assert.doesNotMatch(html.slice(0, html.indexOf("</section>")), /M158\.448,356\.619/);
+  // The branch's mark tops the contents page, and is not on the cover.
+  assert.ok(html.indexOf('class="page-mark"') > html.indexOf('class="toc"'));
+  assert.ok(html.indexOf('class="page-mark"') < html.indexOf(">Contents<"));
+  const cover = html.slice(0, html.indexOf("</section>"));
+  assert.doesNotMatch(cover, /class="page-mark"/);
+  assert.match(cover, />Sample Camp<[\s\S]*>Sample City, TX</);
   assert.doesNotMatch(html, /Author index/);
   assert.match(html, /class="presentation">Poster</);
   assert.match(html, /class="presentation">Oral</);
+});
+
+const meeting = {
+  name: "2027 Spring Meeting",
+  meetingStartsAt: null,
+  meetingEndsAt: null,
+  venueName: null,
+  city: null,
+  orgName: "Texas Branch ASM",
+  orgFullName: "Texas Branch of the American Society for Microbiology",
+  shortName: "TXASM",
+};
+
+test("a program's second page lists the current officers under the mark, and is absent with none", () => {
+  const program = (officers: { role: string; name: string; affiliation: string }[]) =>
+    renderProgramBook({
+      meeting,
+      officers,
+      days: [
+        { key: "2027-04-01", slots: [{ start: null, end: null, parallel: false, items: [] }] },
+      ],
+      speakers: [],
+      sponsors: [],
+    });
+  const html = program([
+    { role: "Archivist", name: "Ana Quill", affiliation: "Sample University" },
+  ]);
+  const [cover, officers, mark, schedule] = [
+    'class="cover"',
+    'class="officers"',
+    'class="page-mark"',
+    'class="schedule"',
+  ].map((part) => html.indexOf(part));
+  assert.ok(cover < officers && officers < mark && mark < schedule);
+  assert.match(
+    html,
+    />Branch Officers<[\s\S]*>Archivist<[\s\S]*>Ana Quill<[\s\S]*>Sample University</,
+  );
+  assert.doesNotMatch(program([]), /class="officers"|class="page-mark"/);
 });
 
 test("a book or a program with nothing in it says so and gives the chair no instructions", () => {
@@ -62,16 +106,8 @@ test("a book or a program with nothing in it says so and gives the chair no inst
   assert.match(book, /No abstracts are included in this book yet\./);
   assert.doesNotMatch(book, /Generate from accepted abstracts/);
   const program = renderProgramBook({
-    meeting: {
-      name: "2027 Spring Meeting",
-      meetingStartsAt: null,
-      meetingEndsAt: null,
-      venueName: null,
-      city: null,
-      orgName: "Texas Branch ASM",
-      orgFullName: "Texas Branch of the American Society for Microbiology",
-      shortName: "TXASM",
-    },
+    meeting,
+    officers: [],
     days: [],
     speakers: [],
     sponsors: [],

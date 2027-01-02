@@ -13,6 +13,7 @@ import {
 } from "../vocab";
 import { inBookOrder, presentingAuthorNames } from "./book-model";
 import { type DB, ValidationError } from "./core";
+import type { Officer } from "./officers";
 import type { SpeakerPublic, SponsorPublic } from "./speakers-sponsors";
 
 // Program (schedule) types. Sessions hold items; an item is either an accepted
@@ -133,6 +134,8 @@ export interface ProgramBookData {
     orgFullName: string;
     shortName: string;
   };
+  /** The current officers, with only what the public Branch Officers page shows of them. */
+  officers: Pick<Officer, "role" | "name" | "affiliation" | "email">[];
   days: ProgramDay[];
   speakers: SpeakerPublic[];
   sponsors: SponsorPublic[];

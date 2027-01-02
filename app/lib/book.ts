@@ -9,7 +9,7 @@
 // same HTML to produce the stored PDF (see book-pdf.server.ts).
 
 import type { BookAffiliation, BookAuthor, BookRenderData, BookRenderEntry } from "./data-access";
-import { closingMark, coverArt, printBaseStyles } from "./cover";
+import { coverArt, pageMark, printBaseStyles } from "./cover";
 import { escapeHtml } from "@dustinedwards/site-runtime/html";
 import { pagedContent } from "@dustinedwards/site-runtime/print-pdf";
 import { PAGED_JS_SCRIPTS } from "./paged";
@@ -80,6 +80,8 @@ function arrangedCover(data: BookRenderData): string {
   return coverArt({
     meetingName: data.edition.name,
     dates: dateRange(data.edition.meetingStartsAt, data.edition.meetingEndsAt),
+    venueName: data.edition.venueName,
+    city: data.edition.city,
     title: "Abstract Book",
   });
 }
@@ -116,6 +118,7 @@ function arrangedTableOfContents(data: BookRenderData): string {
     )
     .join("");
   return `<nav class="toc" aria-label="Contents">
+  ${pageMark()}
   <h2 class="page-title">Contents</h2>
   <ul class="book-toc-list">${items}</ul>
 </nav>`;
@@ -202,7 +205,7 @@ export function renderArrangedBook(data: BookRenderData): string {
     data.entryCount === 0
       ? `${arrangedCover(data)}
 <section class="empty-book"><p class="book-note">No abstracts are included in this book yet.</p></section>`
-      : `${arrangedCover(data)}${arrangedTableOfContents(data)}${arrangedBody(data)}${arrangedIndex(data)}${closingMark()}`;
+      : `${arrangedCover(data)}${arrangedTableOfContents(data)}${arrangedBody(data)}${arrangedIndex(data)}`;
 
   return `<!doctype html>
 <html lang="en">

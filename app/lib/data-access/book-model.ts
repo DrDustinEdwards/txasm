@@ -105,6 +105,8 @@ export interface BookRenderData {
     year: number;
     meetingStartsAt: Date | null;
     meetingEndsAt: Date | null;
+    venueName: string | null;
+    city: string | null;
   };
   status: "draft" | "published";
   sections: BookRenderSection[];
