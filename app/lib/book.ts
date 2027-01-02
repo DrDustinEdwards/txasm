@@ -9,7 +9,7 @@
 // same HTML to produce the stored PDF (see book-pdf.server.ts).
 
 import type { BookAffiliation, BookAuthor, BookRenderData, BookRenderEntry } from "./data-access";
-import { coverArt, printBaseStyles } from "./cover";
+import { closingMark, coverArt, printBaseStyles } from "./cover";
 import { escapeHtml } from "@dustinedwards/site-runtime/html";
 import { pagedContent } from "@dustinedwards/site-runtime/print-pdf";
 import { PAGED_JS_SCRIPTS } from "./paged";
@@ -202,7 +202,7 @@ export function renderArrangedBook(data: BookRenderData): string {
     data.entryCount === 0
       ? `${arrangedCover(data)}
 <section class="empty-book"><p class="book-note">No abstracts are included in this book yet.</p></section>`
-      : `${arrangedCover(data)}${arrangedTableOfContents(data)}${arrangedBody(data)}${arrangedIndex(data)}`;
+      : `${arrangedCover(data)}${arrangedTableOfContents(data)}${arrangedBody(data)}${arrangedIndex(data)}${closingMark()}`;
 
   return `<!doctype html>
 <html lang="en">

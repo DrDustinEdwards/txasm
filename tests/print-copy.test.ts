@@ -43,6 +43,9 @@ test("a book's headings are Title Case and an oral or a poster takes the vocabul
     entryCount: 2,
   } as never);
   assert.match(html, />Author Index</);
+  // The branch's mark closes the book, after the index, and is not on the cover.
+  assert.ok(html.indexOf('class="closing-mark"') > html.indexOf(">Author Index<"));
+  assert.doesNotMatch(html.slice(0, html.indexOf("</section>")), /M158\.448,356\.619/);
   assert.doesNotMatch(html, /Author index/);
   assert.match(html, /class="presentation">Poster</);
   assert.match(html, /class="presentation">Oral</);

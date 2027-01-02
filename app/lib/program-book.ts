@@ -13,7 +13,7 @@ import type {
   SponsorPublic,
 } from "./data-access";
 import { dayLabel, slotLabel, zoneLine } from "capsomer/behavior/schedule";
-import { coverArt, printBaseStyles } from "./cover";
+import { closingMark, coverArt, printBaseStyles } from "./cover";
 import { escapeHtml } from "@dustinedwards/site-runtime/html";
 import { pagedContent } from "@dustinedwards/site-runtime/print-pdf";
 import { PAGED_JS_SCRIPTS } from "./paged";
@@ -237,7 +237,7 @@ export function renderProgramBook(data: ProgramBookData): string {
   const body = hasSchedule
     ? `${titlePage(data)}<section class="schedule">${schedule}</section>${speakersSection(
         data.speakers,
-      )}${sponsorsSection(data.sponsors)}`
+      )}${sponsorsSection(data.sponsors)}${closingMark()}`
     : emptyState(data);
 
   return `<!doctype html>

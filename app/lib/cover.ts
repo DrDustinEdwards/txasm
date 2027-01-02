@@ -6,7 +6,7 @@
 // trimmed evenly. SVG fills and strokes use inline style because var() does not resolve in SVG presentation attributes.
 
 import { PARENT_ORGANIZATION } from "./brand";
-import { TEXAS_STATE_PATH, txasmMarkPaths } from "./brand-svg";
+import { TEXAS_STATE_PATH, TXASM_MARK_VIEWBOX, txasmMarkPaths } from "./brand-svg";
 import { escapeHtml } from "@dustinedwards/site-runtime/html";
 import { escapeCssString } from "./format";
 import { PAPER } from "./paper";
@@ -41,11 +41,14 @@ export function coverArt({ meetingName, dates, title }: CoverInput): string {
     meetingName,
   )}</text>
   ${datesLine}
-  <svg x="296" y="551" width="122" height="151" viewBox="22.1 22.4 290.3 358.2">${txasmMarkPaths(
-    "#fff",
-  )}</svg>
 </svg></section>`;
 }
+
+/** The branch's mark closing the book and the program, under their last section: the cover stays type and flag only. */
+export const closingMark = (): string =>
+  `<p class="closing-mark"><svg viewBox="${TXASM_MARK_VIEWBOX}" aria-hidden="true">${txasmMarkPaths(
+    "var(--brand-red)",
+  )}</svg></p>`;
 
 // The four self-hosted @font-face rules the cover and book depend on. Bundled
 // woff2 under public/fonts, served same-origin, so the headless PDF has zero
@@ -74,6 +77,8 @@ function coverStyles(): string {
     @page cover { margin: 0; @top-center { content: none } @bottom-center { content: none } }
     .cover { page: cover; break-after: page; }
     .cover svg.cover-art { display: block; width: ${PAPER.width}; height: ${PAPER.height}; }
+    .closing-mark { margin: 28pt 0 0; text-align: center; break-inside: avoid; }
+    .closing-mark svg { width: 34pt; height: 42pt; }
   `;
 }
 
