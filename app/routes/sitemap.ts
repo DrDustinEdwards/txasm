@@ -1,8 +1,11 @@
 // /sitemap.xml: the public pages, every public meeting's program and abstract listing, every accepted
 // abstract, each award, and each newsletter and archive document, each with the date it last changed where the data holds
 // one (da.sitemap.lastModified); an index page takes the newest of what it lists, and a page no row dates takes the day
-// its text last changed (page-dates.server.ts).
+// its text last changed (page-dates.server.ts). A page Carrel publishes lists the library pictures in its body.
 import { sitemapDocument } from "@drdustinedwards/site-helpers/sitemap";
+import { keysAtAddresses } from "@dustinedwards/site-runtime/image";
+import { getCarrelPages } from "~/lib/data-access";
+import { MEDIA_ADDRESS, mediaPath } from "~/lib/media/images";
 import { pageRecordStore, TRACKED_PATHS } from "~/lib/page-dates.server";
 import { getDataAccess } from "~/lib/data-access";
 import { categoryPath } from "~/lib/document-nav";
@@ -29,6 +32,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     changed,
     tracked,
     meetingDocs,
+    stored,
     ...documents
   ] = await Promise.all([
     da.pages.noindexPaths(),
@@ -39,6 +43,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     da.sitemap.lastModified(),
     pageRecordStore(env).load(),
     da.documents.listMeetingDocuments(),
+    getCarrelPages(env).list(),
     ...(["newsletter", "abstract_book", "program", "other"] as const).map(async (category) => {
       const basePath = categoryPath(category)?.basePath;
       const docs = (await da.documents.listByCategory(category)).map((d) => ({
@@ -65,6 +70,14 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     "/branch-officers": changed.officers,
     ...Object.fromEntries(documents.map((c) => [c.basePath, newest(c.docs.map((d) => d.lastmod))])),
   };
+  const images = new Map(
+    stored
+      .filter((p) => p.publishedAt)
+      .map((p) => [
+        p.slug === "home" ? "/" : `/${p.slug}`,
+        [...keysAtAddresses(p.html, MEDIA_ADDRESS)].map((key) => `${SITE_ORIGIN}${mediaPath(key)}`),
+      ]),
+  );
   const pages = [
     ...TRACKED_PATHS.filter((path) => !noindex.has(path)).map((path) => ({
       path,
@@ -97,7 +110,11 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     ...documents.flatMap((c) => c.docs),
   ];
   const body = sitemapDocument(
-    pages.map(({ path, lastmod }) => ({ loc: `${SITE_ORIGIN}${path}`, lastmod })),
+    pages.map(({ path, lastmod }) => ({
+      loc: `${SITE_ORIGIN}${path}`,
+      lastmod,
+      images: images.get(path),
+    })),
   );
   // An ETag from the text, so a crawler that asks again gets a 304 when nothing changed.
   const etag = `"${await sha256Hex(body)}"`;

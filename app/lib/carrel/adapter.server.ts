@@ -177,6 +177,7 @@ export function createCarrelAdapter(
   }
 
   async function publishFields(
+    slug: string,
     source: string,
     publishedAt: Date,
   ): Promise<NonNullable<PageWrite["fields"]>> {
@@ -186,7 +187,7 @@ export function createCarrelAdapter(
       title: parsed.title,
       description: parsed.description,
       searchFields: await searchFieldsFor(env, parsed.search),
-      ...(await renderBody(env, parsed.body)),
+      ...(await renderBody(env, parsed.body, slug)),
       publishedAt,
     };
   }
@@ -249,7 +250,7 @@ export function createCarrelAdapter(
         if (Number.isNaN(publishedAt.getTime())) {
           throw new RefusedError("publishedAt is not a date and time.");
         }
-        return { fields: await publishFields(input.source ?? current.source, publishedAt) };
+        return { fields: await publishFields(id, input.source ?? current.source, publishedAt) };
       }),
 
     // The page goes back to a draft: its source stays, and the route stops showing it.
@@ -311,7 +312,7 @@ export function createCarrelAdapter(
     preview: {
       async render({ id, source }) {
         const { front, body } = splitSource(source);
-        const { html, renderVersion } = await renderBody(env, body);
+        const { html, renderVersion } = await renderBody(env, body, id);
         const title = readKey(front, "title").trim();
         if (id && options.renderPage && (await pages.get(id))) {
           const description = readKey(front, "description").trim() || null;

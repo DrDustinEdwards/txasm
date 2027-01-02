@@ -442,9 +442,12 @@ test("a library picture: a page publishes it with its sizes, and while a page us
     .first<{ html: string }>())!;
   assert.match(
     html,
-    /<picture><source type="image\/avif" srcset="[^"]*\.avif\?v=[0-9a-f]{12}(?:&|&#x26;)w=768 768w/,
+    /<picture><source type="image\/avif" srcset="[^"]*\.avif\?v=[0-9a-f]{12}(?:&|&#x26;)w=384 384w/,
   );
-  assert.match(html, /width="768" height="432"/);
+  assert.match(html, /width="384" height="216"/);
+  assert.match(html, /loading="eager"/);
+  // Under the home page's meeting band, no picture in the body is loaded ahead.
+  assert.doesNotMatch(html, /fetchpriority/);
 
   const detail = await json(await call(`${PREFIX}/media/${enc(file.id)}`));
   assert.deepEqual(
