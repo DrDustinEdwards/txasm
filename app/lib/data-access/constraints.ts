@@ -57,8 +57,7 @@ function schemaRules(): Rule[] {
 }
 
 // What the access layer already enforces, as the database's last word. Prices are cents, whole and not negative, and at
-// most $10,000 (MAX_FEE_CENTS in registration-fees.ts); a judge's score is inside its rubric's scale (rubrics.ts); a reviewer's score is
-// inside its criterion's scale.
+// most $10,000 (MAX_FEE_CENTS in registration-fees.ts); a judge's score is inside its rubric's scale (rubrics.ts).
 const MAX_FEE_CENTS = 1_000_000;
 const MAX_FEE_CAPACITY = 100_000;
 const cents = (table: string, column: string, nullable = false): Rule => ({
@@ -148,16 +147,16 @@ function moneyAndScoreRules(): Rule[] {
     cents("payment", "captured_cents", true),
     cents("payment_registration", "amount_cents"),
     {
-      table: "rubric_criterion",
-      name: "the scale runs up from its minimum",
-      columns: ["scale_min", "scale_max"],
-      expr: "NEW.scale_min < NEW.scale_max",
+      table: "membership",
+      name: "only a line of the membership list can lack a person",
+      columns: ["kind", "person_id"],
+      expr: "NEW.kind = 'list' OR NEW.person_id IS NOT NULL",
     },
     {
-      table: "judge_score",
-      name: "a score is a whole number from 1 to 5",
-      columns: ["score"],
-      expr: "typeof(NEW.score) = 'integer' AND NEW.score BETWEEN 1 AND 5",
+      table: "membership",
+      name: "a line of the membership list has its batch, names and address",
+      columns: ["kind", "batch", "given_name", "family_name", "email"],
+      expr: "NEW.kind <> 'list' OR (NEW.batch IS NOT NULL AND NEW.given_name IS NOT NULL AND NEW.family_name IS NOT NULL AND NEW.email IS NOT NULL)",
     },
     {
       table: "judging_score",
@@ -165,18 +164,19 @@ function moneyAndScoreRules(): Rule[] {
       columns: ["score", "item_id"],
       expr: "typeof(NEW.score) = 'integer' AND NEW.score BETWEEN (SELECT CASE rubric WHEN 'oral' THEN 0 ELSE 1 END FROM judging_item WHERE id = NEW.item_id) AND (SELECT CASE rubric WHEN 'oral' THEN 6 ELSE 5 END FROM judging_item WHERE id = NEW.item_id)",
     },
-    {
-      table: "review_score",
-      name: "a score is inside its criterion's scale",
-      columns: ["score", "criterion_id"],
-      expr: "typeof(NEW.score) = 'integer' AND NEW.score BETWEEN (SELECT scale_min FROM rubric_criterion WHERE id = NEW.criterion_id) AND (SELECT scale_max FROM rubric_criterion WHERE id = NEW.criterion_id)",
-    },
   ];
 }
 
 export function constraintRules(): Rule[] {
   return [...schemaRules(), ...moneyAndScoreRules()];
 }
+
+const listFlag = (column: string): Rule => ({
+  table: "member_list_entry",
+  name: `${column} is one of 0, 1`,
+  columns: [column],
+  expr: `NEW.${ident(column)} IN (0, 1)`,
+});
 
 // Rules the schema gained after 0061 was written: a table's triggers are fixed when its migration runs and dropping one is
 // a contract migration, so each later migration adds another pair, named with its suffix, and the earlier files stay
@@ -187,6 +187,8 @@ interface LaterStep {
   flag: string;
   suffix: string;
   columns: LaterColumns;
+  /** Rules for a table the schema no longer has, written out so the step still prints what its file holds. */
+  retired?: Rule[];
 }
 export const LATER_STEPS: LaterStep[] = [
   {
@@ -250,17 +252,20 @@ export const LATER_STEPS: LaterStep[] = [
       payment: ["is_test", "pretend"],
     },
   },
+  // The list's own table, folded into membership by 0117: these two printed its triggers.
   {
     file: "0092_member_list.sql",
     flag: "--member-list",
     suffix: "_member_list",
-    columns: { member_list_entry: ["email_added", "person_created"] },
+    columns: {},
+    retired: [listFlag("email_added"), listFlag("person_created")],
   },
   {
     file: "0094_member_list_spelling_added.sql",
     flag: "--spelling",
     suffix: "_spelling",
-    columns: { member_list_entry: ["spelling_added"] },
+    columns: {},
+    retired: [listFlag("spelling_added")],
   },
   {
     file: "0095_archive_charts.sql",
@@ -295,6 +300,13 @@ export const LATER_STEPS: LaterStep[] = [
       program_session: ["moderator_invitation"],
     },
   },
+  // 0117 rebuilt membership as the one membership table, so all of its triggers are made there.
+  {
+    file: "0117_one_membership_table.sql",
+    flag: "--membership",
+    suffix: "",
+    columns: { membership: null },
+  },
 ];
 const inColumns = (columns: LaterColumns, rule: Rule) => {
   const later = columns[rule.table];
@@ -323,11 +335,60 @@ const levelRuleAt0061 = (rule: Rule): Rule => {
   };
 };
 
+// Rules 0061 wrote for tables and columns the schema no longer has (dropped by 0106, 0109 and 0116, or rebuilt by 0117), kept so the generator
+// still prints 0061 exactly. They are not in constraintRules(), so the violation queries do not ask for what is gone.
+const DROPPED_SINCE_0061: Rule[] = [
+  {
+    table: "membership",
+    name: "kind is one of registration, dues",
+    columns: ["kind"],
+    expr: "NEW.`kind` IN ('registration', 'dues')",
+  },
+  {
+    table: "judging_criterion",
+    name: "section is one of content, presentation",
+    columns: ["section"],
+    expr: "NEW.`section` IN ('content', 'presentation')",
+  },
+  {
+    table: "judge_score",
+    name: "a score is a whole number from 1 to 5",
+    columns: ["score"],
+    expr: "typeof(NEW.score) = 'integer' AND NEW.score BETWEEN 1 AND 5",
+  },
+  {
+    table: "person",
+    name: "hidden is one of 0, 1",
+    columns: ["hidden"],
+    expr: "NEW.`hidden` IN (0, 1)",
+  },
+  {
+    table: "rubric_criterion",
+    name: "active is one of 0, 1",
+    columns: ["active"],
+    expr: "NEW.`active` IN (0, 1)",
+  },
+  {
+    table: "rubric_criterion",
+    name: "the scale runs up from its minimum",
+    columns: ["scale_min", "scale_max"],
+    expr: "NEW.scale_min < NEW.scale_max",
+  },
+  {
+    table: "review_score",
+    name: "a score is inside its criterion's scale",
+    columns: ["score", "criterion_id"],
+    expr: "typeof(NEW.score) = 'integer' AND NEW.score BETWEEN (SELECT scale_min FROM rubric_criterion WHERE id = NEW.criterion_id) AND (SELECT scale_max FROM rubric_criterion WHERE id = NEW.criterion_id)",
+  },
+];
+
 /** The rules as 0061 wrote them. */
-export const rulesAt0061 = (): Rule[] =>
-  constraintRules()
+export const rulesAt0061 = (): Rule[] => [
+  ...constraintRules()
     .filter((rule) => !LATER_STEPS.some((step) => inColumns(step.columns, rule)))
-    .map((rule) => (isAbstractLevel(rule) ? levelRuleAt0061(rule) : rule));
+    .map((rule) => (isAbstractLevel(rule) ? levelRuleAt0061(rule) : rule)),
+  ...DROPPED_SINCE_0061,
+];
 
 /**
  * 0098: the abstract table's original pair of triggers made again with the level list as it stands now (post_baccalaureate
@@ -342,9 +403,9 @@ export function widenedAbstractLevelsSql(): string {
 }
 
 /** The triggers for the rules one later step gained. */
-export const laterMigrationSql = ({ suffix, columns }: LaterStep): string =>
+export const laterMigrationSql = ({ suffix, columns, retired = [] }: LaterStep): string =>
   migrationSql(
-    constraintRules().filter((rule) => inColumns(columns, rule)),
+    [...retired, ...constraintRules().filter((rule) => inColumns(columns, rule))],
     suffix,
   );
 

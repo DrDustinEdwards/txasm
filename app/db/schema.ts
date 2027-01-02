@@ -3,7 +3,6 @@ import {
   sqliteTable,
   text,
   integer,
-  real,
   unique,
   uniqueIndex,
   index,
@@ -157,6 +156,9 @@ export const edition = sqliteTable(
     // A scheduled meeting's abstracts go public then, maybe after its program; null keeps them back until it is held.
     abstractsPublicAt: tsMs("abstracts_public_at"),
     abstractWordLimit: integer("abstract_word_limit"), // hard body limit; null uses the default
+    // When a registrant may still change the answers they gave (badge name, diet, access needs); null means until the
+    // meeting starts.
+    registrationEditsUntil: tsMs("registration_edits_until"),
     meetingStartsAt: tsMs("meeting_starts_at"),
     meetingEndsAt: tsMs("meeting_ends_at"),
     venueName: text("venue_name"),
@@ -221,10 +223,7 @@ export const abstractCategory = sqliteTable(
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: createdAt(),
   },
-  (t) => [
-    unique("uq_abstract_category").on(t.editionId, t.name),
-    uniqueIndex("uq_abstract_category_name").on(t.editionId, sql`lower(${t.name})`),
-  ],
+  (t) => [uniqueIndex("uq_abstract_category_name").on(t.editionId, sql`lower(${t.name})`)],
 );
 
 export const affiliation = sqliteTable(
@@ -264,26 +263,7 @@ export const authorAffiliation = sqliteTable(
   ],
 );
 
-// Review is open. The rubric is rows (rubric_criterion, review_score); conflicts are checked at assignment.
-
-export const rubricCriterion = sqliteTable(
-  "rubric_criterion",
-  {
-    id: pk(),
-    editionId: text("edition_id")
-      .notNull()
-      .references(() => edition.id, { onDelete: "cascade" }),
-    label: text("label").notNull(),
-    description: text("description"),
-    scaleMin: integer("scale_min").notNull().default(1),
-    scaleMax: integer("scale_max").notNull().default(5),
-    weight: real("weight").notNull().default(1),
-    sortOrder: integer("sort_order").notNull().default(0),
-    active: integer("active", { mode: "boolean" }).notNull().default(true),
-    createdAt: createdAt(),
-  },
-  (t) => [index("ix_rubric_edition").on(t.editionId)],
-);
+// Review is open; conflicts are checked at assignment.
 
 export const reviewAssignment = sqliteTable(
   "review_assignment",
@@ -305,9 +285,6 @@ export const reviewAssignment = sqliteTable(
       .notNull()
       .default("assigned"),
     dueAt: tsMs("due_at"),
-    assignedAt: tsMs("assigned_at")
-      .notNull()
-      .$defaultFn(() => new Date()),
     createdAt: createdAt(),
   },
   (t) => [
@@ -375,21 +352,6 @@ export const review = sqliteTable(
   ],
 );
 
-export const reviewScore = sqliteTable(
-  "review_score",
-  {
-    id: pk(),
-    reviewId: text("review_id")
-      .notNull()
-      .references(() => review.id, { onDelete: "cascade" }),
-    criterionId: text("criterion_id")
-      .notNull()
-      .references(() => rubricCriterion.id),
-    score: integer("score").notNull(), // validated against criterion min/max in the access layer
-  },
-  (t) => [unique("uq_review_score").on(t.reviewId, t.criterionId)],
-);
-
 // Documents: every branch PDF, generated or uploaded, optionally tied to a meeting. A generated one tracks its run in
 // genStatus, one row per category per edition (kept by data-access/documents.ts, not by an index); an uploaded one has
 // none. status gates public visibility; category and status mirror lib/document-vocab.ts. Files are in R2 at r2Key.
@@ -451,7 +413,6 @@ export const abstractBook = sqliteTable("abstract_book", {
   status: text("status", { enum: ["draft", "published"] })
     .notNull()
     .default("draft"),
-  publishedHtml: text("published_html"), // no longer written or read
   publishedAt: tsMs("published_at"),
   generatedById: text("generated_by_id").references(() => user.id),
   createdAt: createdAt(),

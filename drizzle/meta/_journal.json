@@ -743,6 +743,90 @@
       "when": 1798840830988,
       "tag": "0105_site_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "6",
+      "when": 1798842809238,
+      "tag": "0106_drop_single_rubric",
+      "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "6",
+      "when": 1798842815472,
+      "tag": "0107_drop_published_html",
+      "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "6",
+      "when": 1798842816625,
+      "tag": "0108_drop_registration_dead_columns",
+      "breakpoints": true
+    },
+    {
+      "idx": 109,
+      "version": "6",
+      "when": 1798842817785,
+      "tag": "0109_drop_person_slug_hidden",
+      "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "6",
+      "when": 1798842818904,
+      "tag": "0110_drop_dead_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 111,
+      "version": "6",
+      "when": 1798842820075,
+      "tag": "0111_drop_payment_refunded_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 112,
+      "version": "6",
+      "when": 1798842821233,
+      "tag": "0112_drop_contact_submission_ref",
+      "breakpoints": true
+    },
+    {
+      "idx": 113,
+      "version": "6",
+      "when": 1798842822452,
+      "tag": "0113_drop_assignment_assigned_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 114,
+      "version": "6",
+      "when": 1798842823603,
+      "tag": "0114_drop_redundant_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "6",
+      "when": 1798842824771,
+      "tag": "0115_registration_edits_until",
+      "breakpoints": true
+    },
+    {
+      "idx": 116,
+      "version": "6",
+      "when": 1798846406350,
+      "tag": "0116_drop_review_scores",
+      "breakpoints": true
+    },
+    {
+      "idx": 117,
+      "version": "6",
+      "when": 1798846485362,
+      "tag": "0117_one_membership_table",
+      "breakpoints": true
     }
   ]
 }

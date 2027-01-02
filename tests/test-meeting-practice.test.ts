@@ -26,9 +26,6 @@ before(async () => {
     db.prepare(
       "INSERT INTO abstract_category (id, edition_id, name, sort_order, created_at) VALUES ('t1', 'ed-fall', 'Virology', 1, 1)",
     ),
-    db.prepare(
-      "INSERT INTO rubric_criterion (id, edition_id, label, scale_min, scale_max, weight, sort_order, active, created_at) VALUES ('c1', 'ed-fall', 'Clarity', 1, 5, 1, 1, 1, 1)",
-    ),
   ]);
   practice = (await da.testMeetings.create(admin)).id;
   for (const editionId of [practice, "ed-real"]) {
@@ -38,21 +35,11 @@ before(async () => {
 });
 after(() => mf.dispose());
 
-test("a new test meeting takes topics and rubric from the latest meeting that has them", async () => {
+test("a new test meeting takes topics from the latest meeting that has them", async () => {
   const topics = await da.abstractCategories.listForEdition(admin, practice);
   assert.deepEqual(
     topics.map((topic) => topic.name),
     ["Virology"],
-  );
-  const copied = await (
-    await mf.getD1Database("DB")
-  )
-    .prepare("SELECT label FROM rubric_criterion WHERE edition_id = ?")
-    .bind(practice)
-    .all();
-  assert.deepEqual(
-    copied.results.map((row) => row.label),
-    ["Clarity"],
   );
 });
 

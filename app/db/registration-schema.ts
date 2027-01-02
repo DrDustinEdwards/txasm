@@ -62,12 +62,8 @@ export const registration = sqliteTable(
     emergencyContact: text("emergency_contact"),
     photoOk: integer("photo_ok", { mode: "boolean" }).notNull().default(true),
     // The branch keeps no registration fee after the early deadline. The date the form, the invoice and the registration
-    // mail showed is copied here, so a refund request or a payment dispute has the record. Registration no longer asks for
-    // a ticked agreement (Dustin, 2026-12-10), so the two agreed-at times are written by nothing new and go at the next
-    // rebuild of this table.
-    conductAgreedAt: tsMs("conduct_agreed_at"),
+    // mail showed is copied here, so a refund request or a payment dispute has the record.
     noRefundAfter: tsMs("no_refund_after"),
-    refundPolicyAgreedAt: tsMs("refund_policy_agreed_at"),
     status: text("status", { enum: ["active", "canceled"] })
       .notNull()
       .default("active"),
@@ -101,7 +97,6 @@ export const registration = sqliteTable(
     checkInCode: text("check_in_code"),
     // When it was last canceled; null while active. Decides whether a paid fee is owed back (noRefundAfter).
     canceledAt: tsMs("canceled_at"),
-    adminNote: text("admin_note"),
     // When the person's account was deleted (data-access/account.ts). The daily prune blanks the name and email of a
     // registration that has it, once the meeting is the platform's deleted_record_years old.
     accountDeletedAt: tsMs("account_deleted_at"),
@@ -144,15 +139,6 @@ export * from "./mail-schema";
 export * from "./outreach-schema";
 export * from "./planning-schema";
 
-// What a meeting lets a registrant do after registering. editsUntil is when they may still change the answers they gave
-// (badge name, diet, access needs); null means until the meeting starts.
-export const registrationSetting = sqliteTable("registration_setting", {
-  editionId: text("edition_id")
-    .primaryKey()
-    .references(() => edition.id, { onDelete: "cascade" }),
-  editsUntil: tsMs("edits_until"),
-  updatedAt: updatedAt(),
-});
 export * from "./officer-access-schema";
 
 // A registration's ledger: one signed row for each thing that moved its money or changed what it is. The registrant's

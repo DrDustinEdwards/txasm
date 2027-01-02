@@ -81,7 +81,7 @@ test("a reviewer's queue leaves out an abstract the author withdrew", async () =
   const db = await mf.getD1Database("DB");
   await db
     .prepare(
-      "INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, assigned_by_id, assigned_at, created_at) VALUES ('ra-gone', 'ed', 'a-gone', 'u-rev', 'u-chair2', 1, 1)",
+      "INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, assigned_by_id, created_at) VALUES ('ra-gone', 'ed', 'a-gone', 'u-rev', 'u-chair2', 1)",
     )
     .run();
   const queue = await da.reviews.listAssignedAll(reviewer);

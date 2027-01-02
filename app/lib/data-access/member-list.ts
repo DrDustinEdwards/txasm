@@ -1,4 +1,4 @@
-import { and, count, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, count, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import * as schema from "../../db/schema";
 import { type Actor, type DB, ForbiddenError, ValidationError, can } from "./core";
@@ -9,7 +9,7 @@ import { waitingLines } from "./people-entries";
 import { createPeopleMatching } from "./people-match";
 import { normalizeName, sameButMiddle, splitPersonName } from "./people-names";
 
-// Loading the branch's membership list (member_list_entry, staged with SQL by scripts/member-list-sql.ts). Each line finds
+// Loading the branch's membership list (membership rows of kind "list", staged with SQL by scripts/member-list-sql.ts). Each line finds
 // its person in this order: (a) its address is on file for a person, proved or only imported: that person; (b) its name
 // is a person's and its school fits theirs, by the rule the printed records use (people-match.ts): that person; (c) a
 // name on file at a school that does not fit is left for the review page, not joined; (d) a name nobody has makes a new
@@ -34,6 +34,9 @@ export interface MemberListReport {
   addressesAdded: number;
 }
 
+// Only a list row is a line: every query here that does not name one row by its id asks for the kind.
+const isLine = eq(schema.membership.kind, "list");
+
 export function createMemberList(db: DB) {
   const matching = createPeopleMatching(db);
 
@@ -44,19 +47,20 @@ export function createMemberList(db: DB) {
   async function fileAddresses(): Promise<number> {
     const rows = await db
       .select({
-        id: schema.memberListEntry.id,
-        personId: schema.memberListEntry.personId,
-        email: schema.memberListEntry.email,
+        id: schema.membership.id,
+        personId: schema.membership.personId,
+        email: sql<string>`${schema.membership.email}`,
       })
-      .from(schema.memberListEntry)
+      .from(schema.membership)
       .leftJoin(
         schema.personEmail,
-        and(eq(schema.personEmail.email, schema.memberListEntry.email), onFile),
+        and(eq(schema.personEmail.email, schema.membership.email), onFile),
       )
       .where(
         and(
-          isNotNull(schema.memberListEntry.personId),
-          eq(schema.memberListEntry.emailAdded, false),
+          isLine,
+          isNotNull(schema.membership.personId),
+          eq(schema.membership.emailAdded, false),
           isNull(schema.personEmail.id),
         ),
       );
@@ -66,9 +70,9 @@ export function createMemberList(db: DB) {
       statements.push(
         fileContact(db, { personId: row.personId, email: row.email }),
         db
-          .update(schema.memberListEntry)
+          .update(schema.membership)
           .set({ emailAdded: true })
-          .where(eq(schema.memberListEntry.id, row.id)),
+          .where(eq(schema.membership.id, row.id)),
       );
     }
     for (let i = 0; i < statements.length; i += 60) await runBatch(db, statements.slice(i, i + 60));
@@ -80,8 +84,9 @@ export function createMemberList(db: DB) {
     async memberListSummary(actor: Actor) {
       if (!can(actor, "people")) throw new ForbiddenError();
       const [row] = await db
-        .select({ staged: count(), loaded: count(schema.memberListEntry.personId) })
-        .from(schema.memberListEntry);
+        .select({ staged: count(), loaded: count(schema.membership.personId) })
+        .from(schema.membership)
+        .where(isLine);
       const staged = row?.staged ?? 0;
       const loaded = row?.loaded ?? 0;
       return { staged, loaded, waiting: staged - loaded };
@@ -99,9 +104,9 @@ export function createMemberList(db: DB) {
       const dryRun = options.dryRun ?? false;
       const [pending, filed, people] = await Promise.all([
         db
-          .select({ id: schema.memberListEntry.id, email: schema.memberListEntry.email })
-          .from(schema.memberListEntry)
-          .where(isNull(schema.memberListEntry.personId)),
+          .select({ id: schema.membership.id, email: sql<string>`${schema.membership.email}` })
+          .from(schema.membership)
+          .where(and(isLine, isNull(schema.membership.personId))),
         db
           .select({ email: schema.personEmail.email, personId: schema.personEmail.personId })
           .from(schema.personEmail)
@@ -119,12 +124,10 @@ export function createMemberList(db: DB) {
         if (!personId) continue;
         statements.push(
           db
-            .update(schema.memberListEntry)
+            .update(schema.membership)
             .set({ personId: topIn(parent, personId) })
             // Only a line still waiting: one another officer joined to someone meanwhile is left with them.
-            .where(
-              and(eq(schema.memberListEntry.id, row.id), isNull(schema.memberListEntry.personId)),
-            ),
+            .where(and(eq(schema.membership.id, row.id), isNull(schema.membership.personId))),
         );
       }
       if (!dryRun) {
@@ -245,11 +248,9 @@ export function createMemberList(db: DB) {
         throw new ValidationError("No waiting line of the list has that name.");
       const statements: BatchItem<"sqlite">[] = rows.map((row) =>
         db
-          .update(schema.memberListEntry)
+          .update(schema.membership)
           .set({ personId: target, spellingAdded: newSpelling })
-          .where(
-            and(eq(schema.memberListEntry.id, row.id), isNull(schema.memberListEntry.personId)),
-          ),
+          .where(and(eq(schema.membership.id, row.id), isNull(schema.membership.personId))),
       );
       if (newSpelling) {
         const printed = `${rows[0].given.trim()} ${rows[0].family.trim()}`;
@@ -270,17 +271,17 @@ export function createMemberList(db: DB) {
       if (!can(actor, "people")) throw new ForbiddenError();
       return db
         .select({
-          id: schema.memberListEntry.id,
-          batch: schema.memberListEntry.batch,
-          givenName: schema.memberListEntry.givenName,
-          familyName: schema.memberListEntry.familyName,
-          category: schema.memberListEntry.category,
-          affiliation: schema.memberListEntry.affiliation,
-          personCreated: schema.memberListEntry.personCreated,
+          id: schema.membership.id,
+          batch: schema.membership.batch,
+          givenName: sql<string>`${schema.membership.givenName}`,
+          familyName: sql<string>`${schema.membership.familyName}`,
+          category: schema.membership.category,
+          affiliation: schema.membership.affiliation,
+          personCreated: schema.membership.personCreated,
         })
-        .from(schema.memberListEntry)
-        .where(eq(schema.memberListEntry.personId, personId))
-        .orderBy(schema.memberListEntry.batch);
+        .from(schema.membership)
+        .where(and(isLine, eq(schema.membership.personId, personId)))
+        .orderBy(schema.membership.batch);
     },
 
     /**
@@ -292,16 +293,16 @@ export function createMemberList(db: DB) {
       if (!can(actor, "people")) throw new ForbiddenError();
       const [line] = await db
         .select({
-          personId: schema.memberListEntry.personId,
-          email: schema.memberListEntry.email,
-          emailAdded: schema.memberListEntry.emailAdded,
-          personCreated: schema.memberListEntry.personCreated,
-          spellingAdded: schema.memberListEntry.spellingAdded,
-          given: schema.memberListEntry.givenName,
-          family: schema.memberListEntry.familyName,
+          personId: schema.membership.personId,
+          email: sql<string>`${schema.membership.email}`,
+          emailAdded: schema.membership.emailAdded,
+          personCreated: schema.membership.personCreated,
+          spellingAdded: schema.membership.spellingAdded,
+          given: sql<string>`${schema.membership.givenName}`,
+          family: sql<string>`${schema.membership.familyName}`,
         })
-        .from(schema.memberListEntry)
-        .where(eq(schema.memberListEntry.id, entryId));
+        .from(schema.membership)
+        .where(and(isLine, eq(schema.membership.id, entryId)));
       if (!line?.personId) throw new ValidationError("That line is not joined to anyone.");
       if (line.personCreated) {
         throw new ValidationError(
@@ -333,15 +334,15 @@ export function createMemberList(db: DB) {
         ? (
             await db
               .select({
-                id: schema.memberListEntry.id,
-                given: schema.memberListEntry.givenName,
-                family: schema.memberListEntry.familyName,
+                id: schema.membership.id,
+                given: sql<string>`${schema.membership.givenName}`,
+                family: sql<string>`${schema.membership.familyName}`,
               })
-              .from(schema.memberListEntry)
+              .from(schema.membership)
               .where(
                 and(
-                  eq(schema.memberListEntry.personId, line.personId),
-                  eq(schema.memberListEntry.spellingAdded, true),
+                  eq(schema.membership.personId, line.personId),
+                  eq(schema.membership.spellingAdded, true),
                 ),
               )
           ).filter((r) => r.id !== entryId && normalizeName(`${r.given} ${r.family}`) === key)
@@ -373,9 +374,9 @@ export function createMemberList(db: DB) {
             ]
           : []),
         db
-          .update(schema.memberListEntry)
+          .update(schema.membership)
           .set({ personId: null, emailAdded: false, spellingAdded: false })
-          .where(eq(schema.memberListEntry.id, entryId)),
+          .where(eq(schema.membership.id, entryId)),
       ]);
     },
 
@@ -405,12 +406,10 @@ export function createMemberList(db: DB) {
           }),
           db.insert(schema.personName).values({ personId, name: display, normalized: key }),
           db
-            .update(schema.memberListEntry)
+            .update(schema.membership)
             .set({ personId, personCreated: true })
             // Still waiting: a line someone joined to a person meanwhile keeps that person.
-            .where(
-              and(eq(schema.memberListEntry.id, row.id), isNull(schema.memberListEntry.personId)),
-            ),
+            .where(and(eq(schema.membership.id, row.id), isNull(schema.membership.personId))),
         );
       }
       await runBatch(db, statements);

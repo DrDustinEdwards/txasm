@@ -450,7 +450,7 @@ test("the reason for a change reaches organizers only, and a hand-over's names o
 test("a registrant's list holds only what its page shows", async () => {
   await register(fees.student);
   const [mine] = await da.registrations.listMine(prof, ED);
-  for (const key of ["adminNote", "personId", "revision", "accountDeletedAt", "checkInCode"])
+  for (const key of ["personId", "revision", "accountDeletedAt", "checkInCode"])
     assert.equal(key in mine!, false, key);
 });
 

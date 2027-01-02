@@ -107,6 +107,18 @@
     "0102_abstract_entered_by.sql": "e6781cf6306affe1a7c7519521e58916d812e3f9293274dac01e8ce66518d66f",
     "0103_unique_rows.sql": "30aa2e54dd74105acb0e68de6505d0947a971ef1a121285ce8bb7ffe6e9c9801",
     "0104_program_people.sql": "97546411a90f95d5f442ab767e6cca4362115c63cd5674aaedf13f8a80644042",
-    "0105_site_settings.sql": "ef0671f7795dffd3ceaa760c9a4d89907240115238d8bfd920d54fdab132bd7a"
+    "0105_site_settings.sql": "ef0671f7795dffd3ceaa760c9a4d89907240115238d8bfd920d54fdab132bd7a",
+    "0106_drop_single_rubric.sql": "13e1ceeb44df07c959fed53e9dca6a4bb4569f654183c1be34a9301b2ee7170f",
+    "0107_drop_published_html.sql": "fa04a3fc39bfe14b4d3bb9c810c62655495875a886c80332244a913252c8f2d5",
+    "0108_drop_registration_dead_columns.sql": "de668658a73bd888d26ec229ae775f459c58570da541cc2ec85a56c961124986",
+    "0109_drop_person_slug_hidden.sql": "49f6d1cab9ab794f626646ffe91c8c6d0d9b45ddbf2dfdd4a973984fc3774c0b",
+    "0110_drop_dead_settings.sql": "c827c1c53791f5ddf5b03201c04dfd2faa1b8a4829f6e4b23b870b044a13bece",
+    "0111_drop_payment_refunded_at.sql": "b44a945e952fbae180c3371a139ddf15c57fbf057d92b8e2415fff57c147712a",
+    "0112_drop_contact_submission_ref.sql": "6b0366f149a5750f57c359a32104fd0e4f24d79ade421cef4330440a62a576d0",
+    "0113_drop_assignment_assigned_at.sql": "6bbf1b6a2fafd1880fee12951cf1ab2a32f9a73983d60e52ce99b94a7b63c6f8",
+    "0114_drop_redundant_indexes.sql": "7ee353896e4d5182d728c332764327e6b6dde84ba9c1174b9abdfc4b0db5f86b",
+    "0115_registration_edits_until.sql": "158eb55740d74d0d32c7806b695ee1817e493f39502eb2178a65ec48e39d9cf1",
+    "0116_drop_review_scores.sql": "9ce01bbb63449ab00bfa808daf5bff7b1fca89d56eb01e2af98e3f3dd4501ee9",
+    "0117_one_membership_table.sql": "67d6d834bf484e39c1daac69e075e425bb2b9e87f74bebf5a3e764400d91319a"
   }
 }

@@ -257,13 +257,7 @@ test("deleting a test meeting removes everything in it and says how much", async
     { r: held.registrations, a: held.abstracts, p: held.payments },
     { r: 1, a: 1, p: 0 },
   );
-  for (const table of [
-    "registration",
-    "abstract",
-    "registration_category",
-    "abstract_category",
-    "rubric_criterion",
-  ]) {
+  for (const table of ["registration", "abstract", "registration_category", "abstract_category"]) {
     const left = await one<{ n: number }>(
       `SELECT count(*) AS n FROM ${table} WHERE edition_id = ?`,
       made.id,

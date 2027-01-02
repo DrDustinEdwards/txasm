@@ -53,7 +53,7 @@ before(async () => {
       "INSERT INTO role_grant (id, user_id, role, edition_id, status, created_at) VALUES ('g1', 'u-r1', 'reviewer', 'ed-b', 'active', 1), ('g2', 'u-r2', 'reviewer', 'ed-b', 'active', 1)",
     ),
     run(
-      "INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, assigned_at, created_at) VALUES ('ra1', 'ed-b', 'b1', 'u-r1', 1, 1), ('ra2', 'ed-b', 'b1', 'u-r2', 1, 1)",
+      "INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, created_at) VALUES ('ra1', 'ed-b', 'b1', 'u-r1', 1), ('ra2', 'ed-b', 'b1', 'u-r2', 1)",
     ),
   ]);
 });

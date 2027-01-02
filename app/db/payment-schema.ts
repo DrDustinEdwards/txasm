@@ -54,7 +54,6 @@ export const payment = sqliteTable(
       .notNull()
       .default("created"),
     completedAt: tsMs("completed_at"),
-    refundedAt: tsMs("refunded_at"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

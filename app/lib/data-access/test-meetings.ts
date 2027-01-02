@@ -253,7 +253,7 @@ export function createTestMeetings(db: DB) {
 
     /**
      * Admin only: a new test meeting with example settings copied from the latest real meeting that has fees (fees,
-     * topics, rubric, word limit, place), a Real Payment fee, dates ahead, and a name taken from the platform settings.
+     * topics, word limit, place), a Real Payment fee, dates ahead, and a name taken from the platform settings.
      */
     async create(actor: Actor, now = new Date()) {
       adminOnly(actor);
@@ -284,21 +284,18 @@ export function createTestMeetings(db: DB) {
             .from(schema.registrationCategory)
             .where(eq(schema.registrationCategory.editionId, source.id))
         : [];
-      // Topics and the rubric come from the latest real meeting that has them: the one with fees may have neither yet.
-      const latestWith = (table: "abstract_category" | "rubric_criterion") =>
-        sql`(select e.id from edition e where e.is_test = 0 and exists
-          (select 1 from ${sql.identifier(table)} t where t.edition_id = e.id)
-          order by e.year desc, e.created_at desc limit 1)`;
-      const [topics, rubric] = await Promise.all([
-        db
-          .select()
-          .from(schema.abstractCategory)
-          .where(eq(schema.abstractCategory.editionId, latestWith("abstract_category"))),
-        db
-          .select()
-          .from(schema.rubricCriterion)
-          .where(eq(schema.rubricCriterion.editionId, latestWith("rubric_criterion"))),
-      ]);
+      // Topics come from the latest real meeting that has them: the one with fees may have none yet.
+      const topics = await db
+        .select()
+        .from(schema.abstractCategory)
+        .where(
+          eq(
+            schema.abstractCategory.editionId,
+            sql`(select e.id from edition e where e.is_test = 0 and exists
+              (select 1 from abstract_category t where t.edition_id = e.id)
+              order by e.year desc, e.created_at desc limit 1)`,
+          ),
+        );
       const token = newTestToken();
       await db.batch([
         db.insert(schema.edition).values({
@@ -352,18 +349,6 @@ export function createTestMeetings(db: DB) {
           db
             .insert(schema.abstractCategory)
             .values({ editionId: id, name: topic.name, sortOrder: topic.sortOrder }),
-        ),
-        ...rubric.map((criterion) =>
-          db.insert(schema.rubricCriterion).values({
-            editionId: id,
-            label: criterion.label,
-            description: criterion.description,
-            scaleMin: criterion.scaleMin,
-            scaleMax: criterion.scaleMax,
-            weight: criterion.weight,
-            sortOrder: criterion.sortOrder,
-            active: criterion.active,
-          }),
         ),
       ]);
       return edition(id);

@@ -178,35 +178,3 @@ export const judgingScore = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.assignmentId, t.itemId] })],
 );
-
-// The single five-item rubric the two above replaced. Nothing reads or writes these two tables; they held no rows
-// (production, 2026-12-24) and go in a later contract migration, which a person applies.
-export const judgingCriterion = sqliteTable(
-  "judging_criterion",
-  {
-    id: pk(),
-    editionId: text("edition_id")
-      .notNull()
-      .references(() => edition.id, { onDelete: "cascade" }),
-    section: text("section", { enum: ["content", "presentation"] }).notNull(),
-    label: text("label").notNull(),
-    description: text("description"),
-    sortOrder: integer("sort_order").notNull().default(0),
-    createdAt: createdAt(),
-  },
-  (t) => [index("ix_judging_criterion_edition").on(t.editionId)],
-);
-
-export const judgeScore = sqliteTable(
-  "judge_score",
-  {
-    assignmentId: text("assignment_id")
-      .notNull()
-      .references(() => judgeAssignment.id, { onDelete: "cascade" }),
-    criterionId: text("criterion_id")
-      .notNull()
-      .references(() => judgingCriterion.id, { onDelete: "cascade" }),
-    score: integer("score").notNull(),
-  },
-  (t) => [primaryKey({ columns: [t.assignmentId, t.criterionId] })],
-);

@@ -106,7 +106,7 @@ async function refundedOnce(
     .update(schema.payment)
     .set({
       refundedCents: refundedNow,
-      ...(whole ? { status: "refunded" as const, refundedAt: new Date() } : {}),
+      ...(whole ? { status: "refunded" as const } : {}),
     })
     .where(and(eq(schema.payment.id, row.id), eq(schema.payment.status, row.status)));
   // A part refund moves no registration's money; nor does the refund of a duplicate or of an amount that differed,

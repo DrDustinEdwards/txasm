@@ -46,7 +46,7 @@ const address = (
   );
 const listLine = (given: string, family: string, email: string, affiliation: string) =>
   run(
-    "INSERT INTO member_list_entry (batch, given_name, family_name, email, category, affiliation, starts_at, ends_at) VALUES ('b', ?, ?, ?, 'Student', ?, 1, 2)",
+    "INSERT INTO membership (kind, batch, given_name, family_name, email, category, affiliation, starts_at, ends_at) VALUES ('list', 'b', ?, ?, ?, 'Student', ?, 1, 2)",
     given,
     family,
     email,
@@ -55,7 +55,7 @@ const listLine = (given: string, family: string, email: string, affiliation: str
 const lineOwner = async (email: string) =>
   (
     await d1
-      .prepare("SELECT person_id AS id FROM member_list_entry WHERE email = ?")
+      .prepare("SELECT person_id AS id FROM membership WHERE email = ?")
       .bind(email)
       .first<{ id: string | null }>()
   )?.id ?? null;

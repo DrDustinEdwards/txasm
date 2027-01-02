@@ -73,7 +73,7 @@ test("bulk assign goes through the conflict rules and reports what it skipped", 
   // A pair another chair assigns in the same moment (a trigger stands in for them) is not counted as this click's.
   const d1 = await mf.getD1Database("DB");
   await d1.exec(
-    "CREATE TRIGGER assigned_meanwhile BEFORE INSERT ON review_assignment WHEN NEW.abstract_id = 'a1' BEGIN INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, assigned_at, created_at) VALUES ('raced', NEW.edition_id, NEW.abstract_id, NEW.reviewer_id, 1, 1); END",
+    "CREATE TRIGGER assigned_meanwhile BEFORE INSERT ON review_assignment WHEN NEW.abstract_id = 'a1' BEGIN INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, created_at) VALUES ('raced', NEW.edition_id, NEW.abstract_id, NEW.reviewer_id, 1); END",
   );
   const result = await da.chairTools.assignMany(chair, {
     editionId: "ed",
@@ -101,7 +101,7 @@ test("bulk assign goes through the conflict rules and reports what it skipped", 
       "INSERT INTO abstract (id, edition_id, submitter_id, title, status, submitted_at, created_at, updated_at) VALUES ('b1', 'ed-b', 'u-sub', 'Elsewhere', 'submitted', 1, 1, 1)",
     ),
     db.prepare(
-      "INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, assigned_at, created_at) VALUES ('ra-b', 'ed-b', 'b1', 'u-rev', 1, 1)",
+      "INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, created_at) VALUES ('ra-b', 'ed-b', 'b1', 'u-rev', 1)",
     ),
   ]);
   const elsewhere = await da.chairTools.assignMany(chair, {

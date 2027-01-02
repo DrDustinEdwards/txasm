@@ -1,5 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
-import { inList, chunked, rowsPerInsert, isUniqueViolation } from "@dustinedwards/site-runtime/d1";
+import { isUniqueViolation } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { isEmptyRichText } from "capsomer/behavior/rich-text-field";
 import { sanitizeBody } from "../richtext";
@@ -24,8 +24,6 @@ import { deadlinePassed } from "../format";
 export interface ReviewSubmission {
   assignmentId: string;
   recommendation: "accept" | "reject" | "revise";
-  /** Rubric scores. The review form runs no rubric and sends none; the check below holds for any that are sent. */
-  scores?: Array<{ criterionId: string; score: number }>;
   overallComment?: string;
   confidentialComment?: string;
   /** When the review the page was showing was last sent (ms), 0 for none yet; a different saved review is refused. */
@@ -139,12 +137,8 @@ export function createReviews(db: DB) {
       }
     },
 
-    // The reviewer who owns the assignment submits the review. Scores are
-    // validated against each criterion's min/max before write. This phase runs
-    // no rubric, so the form sends no scores; the validation still holds
-    // for any score that is sent. Editing is allowed until the review deadline.
+    // The reviewer who owns the assignment submits the review. Editing is allowed until the review deadline.
     async submit(actor: Actor, input: ReviewSubmission) {
-      const scores = input.scores ?? [];
       const assignment = await db.query.reviewAssignment.findFirst({
         where: eq(schema.reviewAssignment.id, input.assignmentId),
       });
@@ -193,33 +187,6 @@ export function createReviews(db: DB) {
       if (!reviewed || reviewed.status === "draft" || reviewed.status === "withdrawn") {
         throw new ValidationError("This abstract is not open for review.");
       }
-      const seen = new Set<string>();
-      for (const s of scores) {
-        if (!Number.isInteger(s.score)) throw new ValidationError("Each score is a whole number.");
-        if (seen.has(s.criterionId)) throw new ValidationError("Score each criterion once.");
-        seen.add(s.criterionId);
-      }
-
-      const criteria = await db
-        .select()
-        .from(schema.rubricCriterion)
-        .where(
-          inList(
-            schema.rubricCriterion.id,
-            scores.map((s) => s.criterionId),
-          ),
-        );
-      const byId = new Map(criteria.map((c) => [c.id, c]));
-      for (const s of scores) {
-        const c = byId.get(s.criterionId);
-        if (!c || c.editionId !== assignment.editionId) {
-          throw new ForbiddenError("score for unknown criterion");
-        }
-        if (!Number.isInteger(s.score) || s.score < c.scaleMin || s.score > c.scaleMax) {
-          throw new ForbiddenError("score out of range");
-        }
-      }
-
       // Comments follow the abstract body allowlist (em, sup, sub); everything
       // else is stripped to plain text. An empty comment stores null.
       const overall = input.overallComment ? sanitizeBody(input.overallComment) : null;
@@ -249,9 +216,8 @@ export function createReviews(db: DB) {
         submittedAt: new Date(),
       };
 
-      // The review, its scores (replaced as a set; with no rubric this phase, zero scores) and
-      // the assignment's status are one db.batch, which D1 runs as a transaction: a failure
-      // leaves no review without its scores. Every authorization check is above.
+      // The review and the assignment's status are one db.batch, which D1 runs as a transaction. Every authorization
+      // check is above.
       // Sent meanwhile from another window, or released: the batch fails whole instead of writing over it.
       const moved = db
         .update(schema.reviewAssignment)
@@ -276,13 +242,6 @@ export function createReviews(db: DB) {
               reviewerId: actor.userId,
               ...reviewFields,
             }),
-        db.delete(schema.reviewScore).where(eq(schema.reviewScore.reviewId, reviewId)),
-        // A score row binds 4 columns (id, review_id, criterion_id, score).
-        ...chunked(scores, rowsPerInsert(4)).map((part) =>
-          db
-            .insert(schema.reviewScore)
-            .values(part.map((s) => ({ reviewId, criterionId: s.criterionId, score: s.score }))),
-        ),
         db
           .update(schema.reviewAssignment)
           .set({ status: "completed" })

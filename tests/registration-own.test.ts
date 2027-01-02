@@ -9,7 +9,6 @@ import {
   ValidationError,
 } from "../app/lib/data-access";
 import { answersWindow } from "../app/lib/data-access/registration-own";
-import { averageTotals } from "../app/lib/data-access/decisions";
 import { renderBadgeSheets } from "../app/lib/badge-html";
 import { displayName } from "../app/lib/badge-select";
 import { badgeSheetById } from "../app/lib/badge-sheets";
@@ -247,15 +246,4 @@ test("a refunded, canceled or waived registration gets a receipt that never asks
     }),
     "refunded",
   );
-});
-
-test("an abstract's average score is the mean of its review totals", () => {
-  const means = averageTotals([
-    { abstractId: "a", total: 10 },
-    { abstractId: "a", total: 7 },
-    { abstractId: "b", total: 4 },
-  ]);
-  assert.equal(means.get("a"), 8.5);
-  assert.equal(means.get("b"), 4);
-  assert.equal(means.get("c"), undefined);
 });

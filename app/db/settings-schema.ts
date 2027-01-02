@@ -12,10 +12,6 @@ import {
 // Platform settings: one row, id 'default', with the org identity and defaults the shell reads. footerLinks is
 // a JSON array of {label,url}; the currency and word-limit defaults mirror app/lib/vocab.ts.
 
-// The default of conduct_text, a column nothing reads now; kept so the schema still matches the migrations.
-const FIRST_CONDUCT_TEXT =
-  "I will treat everyone at the meeting with respect, and I understand organizers may ask anyone who does not to leave.";
-
 export const platformSettings = sqliteTable("platform_settings", {
   id: text("id").primaryKey(), // always 'default'; one row enforced in the data layer
   orgName: text("org_name"), // display name, e.g. "Texas Branch ASM"
@@ -27,14 +23,8 @@ export const platformSettings = sqliteTable("platform_settings", {
   facebookUrl: text("facebook_url"),
   footerLinks: text("footer_links"), // JSON array of { label, url }
   defaultAbstractWordLimit: integer("default_abstract_word_limit").notNull().default(250),
-  // profile_roles chose which groups had a public page at /people/<slug>. Those pages are gone (Dustin, 2026-12-09: no
-  // pages for individuals), so nothing reads it; it goes at the next rebuild of this table. active_months is how recent a last-active date counts as an active member (admin wording).
-  profileRoles: text("profile_roles"),
+  // How recent a last-active date counts as an active member (admin wording).
   activeMonths: integer("active_months").notNull().default(24),
-  // Registration once asked for a ticked code of conduct agreement, worded here. It asks for none now (Dustin, 2026-12-10),
-  // so nothing reads these two; they go at the next rebuild of this table.
-  conductText: text("conduct_text").default(FIRST_CONDUCT_TEXT),
-  conductUrl: text("conduct_url"),
   // The refund rule: no registration fee is refunded after the meeting's early registration deadline.
   refundsEndAtEarlyDeadline: integer("refunds_end_at_early_deadline", { mode: "boolean" })
     .notNull()

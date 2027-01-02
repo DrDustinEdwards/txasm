@@ -56,7 +56,7 @@ const LINKS: Record<Source, ReturnType<typeof link>> = {
   served: link(schema.meetingRole),
   speaker: link(schema.invitedSpeaker),
   moderator: link(schema.programSession, "moderatorPersonId"),
-  member: link(schema.memberListEntry),
+  member: link(schema.membership), // a line of the branch's list: only those lack a person
 };
 
 type MatchContext = Awaited<ReturnType<typeof loadMatchContext>>;

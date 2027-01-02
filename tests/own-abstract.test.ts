@@ -75,7 +75,7 @@ before(async () => {
     // Every abstract has one submitted review with a confidential comment, one reviewer assigned, a staged decision.
     ...ALL.flatMap((id) => [
       d1.prepare(
-        `INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, assigned_by_id, assigned_at, created_at) VALUES ('ra-${id}', '${ED}', '${id}', 'u-rev', 'u-chair2', 1, 1)`,
+        `INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, assigned_by_id, created_at) VALUES ('ra-${id}', '${ED}', '${id}', 'u-rev', 'u-chair2', 1)`,
       ),
       d1.prepare(
         `INSERT INTO review (id, assignment_id, abstract_id, edition_id, reviewer_id, recommendation, overall_comment, confidential_comment, status, submitted_at, created_at, updated_at) VALUES ('rv-${id}', 'ra-${id}', '${id}', '${ED}', 'u-rev', 'reject', 'shared', 'CONFIDENTIAL', 'submitted', 1, 1, 1)`,

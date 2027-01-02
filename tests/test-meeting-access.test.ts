@@ -72,7 +72,7 @@ async function seedAll() {
       .bind(a.id, reader),
     db
       .prepare(
-        "INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, assigned_at, created_at) VALUES ('tas', ?, 'ta', ?, 1, 1)",
+        "INSERT INTO review_assignment (id, edition_id, abstract_id, reviewer_id, created_at) VALUES ('tas', ?, 'ta', ?, 1)",
       )
       .bind(a.id, reader),
   ]);

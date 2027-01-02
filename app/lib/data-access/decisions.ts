@@ -28,16 +28,6 @@ export interface DecisionInput {
 // abstract. One decision per abstract. A recorded decision is staged: its author cannot see it and the
 // abstract's status has not moved. releaseDecisions publishes every staged decision of a meeting at once,
 // moves the statuses and emails (or marks in-app) each author.
-/** The mean of each abstract's review totals. A review with no scores does not count as a zero. */
-export function averageTotals(rows: Array<{ abstractId: string; total: number }>) {
-  const sums = new Map<string, { sum: number; n: number }>();
-  for (const { abstractId, total } of rows) {
-    const at = sums.get(abstractId) ?? { sum: 0, n: 0 };
-    sums.set(abstractId, { sum: at.sum + total, n: at.n + 1 });
-  }
-  return new Map([...sums].map(([id, { sum, n }]) => [id, sum / n]));
-}
-
 export function createDecisions(db: DB) {
   return {
     ...createDecisionRelease(db),
@@ -124,7 +114,7 @@ export function createDecisions(db: DB) {
         eq(schema.review.status, "submitted"),
       );
       // Every read below needs only the abstracts, so they run side by side rather than one trip after another.
-      const [submittedReviews, scores, decisionRows, own] = await Promise.all([
+      const [submittedReviews, decisionRows, own] = await Promise.all([
         db
           .select({
             id: schema.review.id,
@@ -132,11 +122,6 @@ export function createDecisions(db: DB) {
             recommendation: schema.review.recommendation,
           })
           .from(schema.review)
-          .where(submittedOf),
-        db
-          .select({ reviewId: schema.reviewScore.reviewId, score: schema.reviewScore.score })
-          .from(schema.reviewScore)
-          .innerJoin(schema.review, eq(schema.review.id, schema.reviewScore.reviewId))
           .where(submittedOf),
         db
           .select({
@@ -151,18 +136,6 @@ export function createDecisions(db: DB) {
           .where(inList(schema.decision.abstractId, ids)),
         ownAbstractIds(db, actor, ids),
       ]);
-      const totalByReview = new Map<string, number>();
-      for (const s of scores) {
-        totalByReview.set(s.reviewId, (totalByReview.get(s.reviewId) ?? 0) + s.score);
-      }
-      const averageByAbstract = averageTotals(
-        submittedReviews.flatMap((r) =>
-          totalByReview.has(r.id)
-            ? [{ abstractId: r.abstractId, total: totalByReview.get(r.id)! }]
-            : [],
-        ),
-      );
-
       const emptySummary = () => ({ accept: 0, reject: 0, revise: 0, total: 0 });
       const summaryByAbstract = new Map<string, ReturnType<typeof emptySummary>>();
       for (const r of submittedReviews) {
@@ -194,8 +167,6 @@ export function createDecisions(db: DB) {
           // A chair's own abstract: another chair or an admin decides it.
           own: isOwn,
           reviewCount: summary.total,
-          // The mean of its reviews' total scores (each review's criterion scores added); null with none scored.
-          averageScore: isOwn ? null : (averageByAbstract.get(r.id) ?? null),
           recommendationSummary: {
             accept: summary.accept,
             reject: summary.reject,

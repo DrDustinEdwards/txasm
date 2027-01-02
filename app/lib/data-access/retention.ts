@@ -94,7 +94,6 @@ export function createRetention(db: DB) {
             institution: null,
             badgeName: null,
             personId: null,
-            adminNote: null,
             checkInCode: null,
           })
           .where(toBlank)
