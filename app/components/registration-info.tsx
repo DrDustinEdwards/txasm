@@ -141,7 +141,7 @@ export function RegistrationInfo({ meeting, page }: Info) {
             <Title as="h2" id="ri-submit" size={4}>
               Abstract Submission
             </Title>
-            <p className="ri-note">{meeting.wordLimit} word limit</p>
+            <p className="ri-limit">{meeting.wordLimit} Word Limit</p>
             <div className="ri-action">
               {meeting.submission === "open" ? (
                 <ButtonLink to={`/submit/${meeting.slug}`} variant="primary" size="lg">

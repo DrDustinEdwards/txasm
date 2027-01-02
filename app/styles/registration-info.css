@@ -138,3 +138,10 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+/* The one fact of the abstract card, large in the middle of the space the card is given. */
+.ri-limit {
+  margin: auto;
+  font-size: var(--fs-h2);
+  font-weight: var(--weight-semibold);
+  text-align: center;
+}
