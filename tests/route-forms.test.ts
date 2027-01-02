@@ -437,7 +437,7 @@ test("Registration names the meeting's chairs with mailto links, and has no bloc
   );
 });
 
-test("a sponsor level is made on the fees form, reached from Sponsorship by its register link, priced as a registration type, and kept off the Registration fees", async () => {
+test("a sponsor level is made on the fees form, gives Sponsorship its register link only once it exists, registers as a registration type, and is kept off the Registration fees", async () => {
   const React = await import("react");
   Object.assign(globalThis, { React });
   const { renderToStaticMarkup } = await import("react-dom/server");
