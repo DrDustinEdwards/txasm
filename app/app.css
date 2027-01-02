@@ -38,6 +38,8 @@
    same in both themes. */
 :root {
   --band: #0a2259;
+  /* A link reads the same whether or not it was opened (Dustin, 2027-01-01). */
+  --accent-visited: var(--accent-text);
 }
 
 /* Brand ink for the inline logos (BrandWordmark, BrandMark, BrandFooter): the

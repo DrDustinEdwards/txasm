@@ -51,27 +51,6 @@
   gap: var(--space-3);
   margin-block-start: var(--space-3);
 }
-.mb-dates {
-  display: grid;
-  gap: var(--space-2);
-  margin: var(--space-4) 0 0;
-  padding-block-start: var(--space-4);
-  border-block-start: var(--line-w) solid var(--line);
-  max-inline-size: 34rem;
-}
-.mb-dates > div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-4);
-}
-.mb-dates dt {
-  min-inline-size: 11rem;
-  color: var(--muted);
-}
-.mb-dates dd {
-  margin: 0;
-  font-weight: var(--weight-semibold);
-}
 .mb-picture {
   position: relative;
   margin-inline: calc(-1 * var(--page-gutter));
@@ -102,6 +81,10 @@
   .mb-band {
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
     min-block-size: 22rem;
+  }
+  /* Under a page's own title the band is only as tall as its lines. */
+  .mb-band[data-page] {
+    min-block-size: 0;
   }
   .mb-text {
     padding-inline-end: var(--space-6);

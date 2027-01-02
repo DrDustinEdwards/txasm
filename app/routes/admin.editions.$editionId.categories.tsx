@@ -20,6 +20,7 @@ import { formatMoney } from "@dustinedwards/site-runtime/money";
 import { readForm } from "@dustinedwards/site-runtime/body";
 import { formError, FORM_LIMIT } from "~/lib/form.server";
 import { NativeSelect } from "capsomer/react/select-native";
+import { FEE_TYPE_LABELS, feeType, isAttendeeType, type FeeType } from "~/lib/fee-types";
 
 export function meta({ matches }: Route.MetaArgs) {
   return privateMeta(pageTitle(matches, "Fees"));
@@ -28,6 +29,8 @@ export function meta({ matches }: Route.MetaArgs) {
 type Fee = Awaited<
   ReturnType<ReturnType<typeof getDataAccess>["registrationCategories"]["listForEdition"]>
 >[number];
+
+const FEE_TYPE_ORDER: FeeType[] = ["attendance", "sponsor", "addon"];
 
 /** The table's address: ?kind=&sort=&dir=. A meeting has a few fees, so there is no search box or paging to speak of. */
 const spec: ListSpec<Fee> = {
@@ -40,15 +43,16 @@ const spec: ListSpec<Fee> = {
         {
           value: "attendance",
           label: "Registration Types",
-          test: (fee) => fee.kind === "attendance",
+          test: isAttendeeType,
         },
+        { value: "sponsor", label: "Sponsor Levels", test: (fee) => fee.sponsor },
         { value: "addon", label: "Add-Ons", test: (fee) => fee.kind === "addon" },
       ],
     },
   ],
   sorts: {
-    // Registration types first, then add-ons, each in the order the meeting set.
-    order: (fee) => (fee.kind === "attendance" ? 0 : 1_000_000) + fee.sortOrder,
+    // Registration types first, then sponsor levels, then add-ons, each in the order the meeting set.
+    order: (fee) => FEE_TYPE_ORDER.indexOf(feeType(fee)) * 1_000_000 + fee.sortOrder,
     label: (fee) => fee.label,
     amount: (fee) => fee.amountCents,
   },
@@ -126,7 +130,7 @@ export default function EditionFees({ loaderData }: Route.ComponentProps) {
       key: "kind",
       header: "Type",
       drop: 2,
-      cell: (fee) => (fee.kind === "attendance" ? "Registration Type" : "Add-On"),
+      cell: (fee) => FEE_TYPE_LABELS[feeType(fee)],
     },
     {
       key: "amount",

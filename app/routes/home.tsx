@@ -23,7 +23,6 @@ import { publicPageHeaders } from "@dustinedwards/site-runtime/edge-cache";
 import { MeetingBand, UpcomingBand } from "~/components/meeting-band";
 import { abstractsLabel, belongsTo } from "~/lib/meeting-display";
 import { publicFacts } from "~/lib/registration-info.server";
-import { KeyDates } from "~/components/key-dates";
 import { PAGES } from "~/lib/page-names";
 import homeStyles from "~/styles/home-officers.css?url";
 
@@ -105,10 +104,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   return (
     <Stack gap={8}>
       {next ? (
-        <>
-          <UpcomingBand meeting={next} />
-          <KeyDates steps={next.keyDates} />
-        </>
+        <UpcomingBand meeting={next} />
       ) : latest ? (
         <MeetingBand
           meeting={latest}

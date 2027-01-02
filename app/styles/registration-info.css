@@ -1,59 +1,84 @@
 /* Registration Information (routes/registration.tsx): the meeting under the title, then registration and abstract
    submission side by side on a wide screen, one above the other on a phone, as on the old site. */
-.ri-meeting {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-4);
-  margin: 0;
-  font-size: var(--title-5);
-  font-weight: var(--weight-semibold);
-  color: var(--text);
-}
-.ri-meeting > span {
-  font-weight: var(--weight-regular);
-  color: var(--muted);
-}
-.ri-address {
-  margin: 0;
-}
 .ri-columns {
   display: grid;
-  gap: var(--space-7);
+  gap: var(--space-5);
+}
+/* A card for each of the two things a visitor came to do, its one action at the foot so the two buttons line up. */
+.ri-part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: var(--line-w) solid var(--line);
+  border-block-start: 3px solid var(--primary);
+  border-radius: var(--radius-m);
+  background: var(--surface);
 }
 @media (width >= 60rem) {
   .ri-columns {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    gap: var(--space-8);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-6);
+  }
+  .ri-part {
+    padding: var(--space-6);
   }
 }
-.ri-part {
+.ri-action {
   display: grid;
-  align-content: start;
-  gap: var(--space-4);
-  padding-block-start: var(--space-4);
-  border-block-start: 3px solid var(--primary);
+  justify-items: start;
+  gap: var(--space-3);
+  margin-block-start: auto;
+  padding-block-start: var(--space-2);
 }
-.ri-dates {
+.ri-facts {
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-3);
   margin: 0;
 }
-.ri-dates > div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-4);
+.ri-facts > div {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  gap: var(--space-4);
 }
-.ri-dates dt {
-  min-inline-size: 10rem;
+.ri-facts dt {
   color: var(--muted);
 }
-.ri-dates dd {
+.ri-facts dd {
+  grid-column: 2;
   margin: 0;
   font-weight: var(--weight-semibold);
 }
 .ri-names {
   margin: 0;
-  padding-inline-start: var(--space-5);
+  padding: 0;
+  list-style: none;
+}
+.ri-sponsor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  border: var(--line-w) solid var(--line);
+  border-radius: var(--radius-m);
+}
+.ri-organizers {
+  display: grid;
+  gap: var(--space-3);
+}
+/* The dates run the page's whole width: every step but the last shares it evenly, and the last ends at the edge. */
+@container cap-date-timeline (inline-size >= 48rem) {
+  .cap-date-timeline-list {
+    display: flex;
+  }
+  .cap-date-step {
+    flex: 1 1 0;
+  }
+  .cap-date-step:last-child {
+    flex: 0 0 auto;
+  }
 }
 .ri-fees {
   inline-size: 100%;

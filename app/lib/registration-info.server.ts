@@ -10,6 +10,7 @@ import { abstractsArePublic } from "./data-access/program-model";
 import { publicTimeline } from "./meeting-timeline";
 import { onlinePayLabel } from "./payments/checkout.server";
 import { centralDay, formatDeadline } from "./format";
+import { isAttendeeType } from "./fee-types";
 import { registrationClosedLine, submissionClosedLine } from "./window-notices";
 
 type Edition = Awaited<ReturnType<ReturnType<typeof getDataAccess>["editions"]["get"]>>;
@@ -46,7 +47,7 @@ const priceLine = (fee: Fee) => ({
  * and what registering costs while it is open (the Event's offers).
  */
 export function publicFacts(edition: Edition, fees: Fee[]) {
-  const attendance = fees.filter((fee) => fee.kind === "attendance");
+  const attendance = fees.filter(isAttendeeType);
   return {
     keyDates: publicTimeline(edition, fees),
     offers:
@@ -68,15 +69,14 @@ export async function registrationInfo(
   preview: { slug: string; page: PublishedPage } | null,
 ) {
   const slug = registrationPageSlug(edition);
-  const [page, settings, allFees, topics, awards, organizers] = await Promise.all([
+  const [page, settings, allFees, topics, organizers] = await Promise.all([
     preview?.slug === slug ? preview.page : da.pages.published(slug),
     da.settings.get(),
     da.registrationCategories.listOpen(edition.id),
     da.abstractCategories.listForSubmission(edition.id),
-    da.awards.listAll(),
     da.roles.listOrganizers(edition.id),
   ]);
-  const fees = allFees.filter((fee) => fee.kind === "attendance");
+  const fees = allFees.filter(isAttendeeType);
   // Registration is open only with a fee to pick: a meeting opened before its fees are set is "not open yet".
   const opened = registrationWindow(edition);
   const window = opened === "open" && fees.length === 0 ? "notYet" : opened;
@@ -96,9 +96,8 @@ export async function registrationInfo(
         : null,
       organizers,
       topics: topics.map((topic) => topic.name),
-      studentAwards: awards
-        .filter((award) => award.forStudents)
-        .map((award) => ({ id: award.id, name: award.name })),
+      // Sponsor levels have their own page; Registration only points to it.
+      hasSponsorLevels: allFees.some((fee) => fee.sponsor),
       calendarHref:
         lastDay && centralDay(lastDay) >= centralDay(new Date())
           ? `/meetings/${edition.slug}/calendar.ics`
@@ -119,6 +118,31 @@ export async function registrationInfo(
       // Lodging, meals and the like, each priced per one, so the whole cost is known before signing in.
       addons: allFees.filter((fee) => fee.kind === "addon").map(priceLine),
     },
+  };
+}
+
+/** The next meeting's sponsor levels for the Sponsorship page, and its register page while registration is open; null
+ * when there is no coming meeting or it offers no level. */
+export async function sponsorLevels(da: ReturnType<typeof getDataAccess>) {
+  const [next] = await da.editions.listUpcoming();
+  if (!next) return null;
+  const edition = await da.editions.get(next.slug);
+  const levels = (await da.registrationCategories.listOpen(edition.id)).filter(
+    (fee) => fee.sponsor,
+  );
+  if (levels.length === 0) return null;
+  return {
+    meeting: edition.name,
+    levels: levels.map((fee) => ({
+      id: fee.id,
+      label: fee.label,
+      description: fee.description,
+      price: fee.full ? "Full" : formatMoney(fee.priceCents, fee.currency),
+    })),
+    registerHref:
+      registrationWindow(edition) === "open" && levels.some((fee) => !fee.full)
+        ? `/meetings/${edition.slug}/register`
+        : null,
   };
 }
 

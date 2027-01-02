@@ -119,6 +119,7 @@
     "0114_drop_redundant_indexes.sql": "7ee353896e4d5182d728c332764327e6b6dde84ba9c1174b9abdfc4b0db5f86b",
     "0115_registration_edits_until.sql": "158eb55740d74d0d32c7806b695ee1817e493f39502eb2178a65ec48e39d9cf1",
     "0116_drop_review_scores.sql": "9ce01bbb63449ab00bfa808daf5bff7b1fca89d56eb01e2af98e3f3dd4501ee9",
-    "0117_one_membership_table.sql": "67d6d834bf484e39c1daac69e075e425bb2b9e87f74bebf5a3e764400d91319a"
+    "0117_one_membership_table.sql": "67d6d834bf484e39c1daac69e075e425bb2b9e87f74bebf5a3e764400d91319a",
+    "0118_sponsor_levels.sql": "f1248c93c03433cf25d711d318804aa590ef587d4c451b05a317932fef937c10"
   }
 }

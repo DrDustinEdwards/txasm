@@ -1,6 +1,7 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import * as schema from "../../db/schema";
-import { DEFAULT_CURRENCY, REGISTRATION_KINDS, type RegistrationKind } from "../vocab";
+import { DEFAULT_CURRENCY } from "../vocab";
+import { FEE_TYPES, type FeeType } from "../fee-types";
 import {
   type Actor,
   type DB,
@@ -21,7 +22,7 @@ const ALREADY_HAS_FEES =
 
 // The fee list of a meeting: registration types and add-ons, each with a price, an optional early price and a limit.
 export interface FeeInput {
-  kind: RegistrationKind;
+  kind: FeeType;
   label: string;
   description?: string | null;
   amountCents: number;
@@ -52,7 +53,7 @@ export function assertCents(value: number, what: string) {
 function cleanFee(input: FeeInput) {
   const label = input.label.trim();
   if (!label) throw new ValidationError("Name is required.");
-  if (!REGISTRATION_KINDS.includes(input.kind)) throw new ValidationError("Choose a kind.");
+  if (!FEE_TYPES.includes(input.kind)) throw new ValidationError("Choose a kind.");
   assertCents(input.amountCents, "The price");
   const earlyAmountCents = input.earlyAmountCents ?? null;
   const earlyUntil = input.earlyUntil ?? null;
@@ -71,7 +72,8 @@ function cleanFee(input: FeeInput) {
     throw new ValidationError("A limit must be 100,000 or fewer. Leave it empty for no limit.");
   }
   return {
-    kind: input.kind,
+    kind: input.kind === "sponsor" ? ("attendance" as const) : input.kind,
+    sponsor: input.kind === "sponsor",
     label,
     description: input.description?.trim() || null,
     amountCents: input.amountCents,
@@ -101,6 +103,8 @@ export function createRegistrationCategories(db: DB) {
       .where(eq(schema.registrationCategory.editionId, editionId))
       .orderBy(
         asc(schema.registrationCategory.kind),
+        // Sponsor levels follow the attendee types wherever the fees are listed.
+        asc(schema.registrationCategory.sponsor),
         asc(schema.registrationCategory.sortOrder),
         asc(schema.registrationCategory.label),
       );
@@ -182,6 +186,7 @@ export function createRegistrationCategories(db: DB) {
             db.insert(schema.registrationCategory).values({
               editionId,
               kind: row.kind,
+              sponsor: row.sponsor,
               label: row.label,
               description: row.description,
               amountCents: row.amountCents,

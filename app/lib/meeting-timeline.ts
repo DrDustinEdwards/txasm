@@ -1,6 +1,7 @@
 // A meeting's dated milestones in the order they fall, with the next one marked: the overview's timeline and the admin
 // home's "next deadline". No data or server imports, so it runs on both sides of the boundary.
 import { deadlinePassed } from "./format";
+import { isAttendeeType } from "./fee-types";
 
 type Dated = {
   registrationOpensAt: Date | null;
@@ -67,6 +68,7 @@ export function meetingTimeline(edition: Dated, now: Date = new Date()): Milesto
 
 type EarlyFee = {
   kind: string;
+  sponsor?: boolean;
   active: boolean;
   earlyAmountCents: number | null;
   earlyUntil: Date | null;
@@ -76,7 +78,7 @@ type EarlyFee = {
 function earlyRegistrationEnd(fees: readonly EarlyFee[], now: Date): Date | null {
   const dates = fees
     .flatMap((f) =>
-      f.kind === "attendance" && f.active && f.earlyAmountCents !== null && f.earlyUntil
+      isAttendeeType(f) && f.active && f.earlyAmountCents !== null && f.earlyUntil
         ? [f.earlyUntil]
         : [],
     )

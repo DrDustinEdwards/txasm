@@ -2,8 +2,7 @@ import type { ReactNode } from "react";
 import { ButtonLink } from "capsomer/react/link";
 import { Title } from "capsomer/react/text";
 import { PAGES } from "~/lib/page-names";
-import { formatDeadline } from "~/lib/format";
-import { dateRange, venueLine } from "~/lib/meeting-display";
+import { dateRange, placeLine } from "~/lib/meeting-display";
 import "~/styles/meeting-band.css";
 
 export type BandMeeting = {
@@ -11,45 +10,37 @@ export type BandMeeting = {
   meetingStartsAt: Date | null;
   meetingEndsAt: Date | null;
   venueName: string | null;
+  venueAddress?: string | null;
   city: string | null;
 };
 
 /**
  * A meeting on the branch's navy field, the way a society's meeting site opens: its name, when and where, what to do
- * now, and the deadlines. The name is the home page's h1, in the page-title pattern every page
+ * now. The name is the home page's h1, in the page-title pattern every page
  * shares (Title size 2, in the same place under the header).
  */
 export function MeetingBand({
   meeting,
+  title,
   actions,
-  deadlines = [],
 }: {
   meeting: BandMeeting;
+  /** A page's own title in place of the meeting's name, which then heads the lines under it. */
+  title?: string;
   actions?: ReactNode;
-  deadlines?: { label: string; at: Date | null }[];
 }) {
   const when = dateRange(meeting.meetingStartsAt, meeting.meetingEndsAt);
-  const where = venueLine(meeting.venueName, meeting.city);
-  const due = deadlines.filter((d): d is { label: string; at: Date } => d.at !== null);
+  const where = placeLine({ ...meeting, venueAddress: meeting.venueAddress ?? null });
   return (
-    <section className="mb-band" aria-labelledby="mb-name">
+    <section className="mb-band" data-page={title ? "" : undefined} aria-labelledby="mb-name">
       <div className="mb-text">
         <Title as="h1" size={2} id="mb-name">
-          {meeting.name}
+          {title ?? meeting.name}
         </Title>
+        {title ? <p className="mb-when">{meeting.name}</p> : null}
         {when ? <p className="mb-when">{when}</p> : null}
         {where ? <p className="mb-where">{where}</p> : null}
         {actions ? <div className="mb-actions">{actions}</div> : null}
-        {due.length > 0 ? (
-          <dl className="mb-dates">
-            {due.map((d) => (
-              <div key={d.label}>
-                <dt>{d.label}</dt>
-                <dd>{formatDeadline(d.at)}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : null}
       </div>
       <div className="mb-picture">
         <img
@@ -65,26 +56,18 @@ export function MeetingBand({
           className="mb-credit"
           href="https://commons.wikimedia.org/wiki/File:Escherichia_coli_O157-H7_CDC_ID-10071.tif"
         >
-          <i>E. coli</i>, CDC / Janice Haney Carr, public domain
+          <i>E. coli</i>, CDC / Janice Haney Carr
         </a>
       </div>
     </section>
   );
 }
 
-type OpenMeeting = BandMeeting & {
-  slug: string;
-  registration: string;
-  registrationClosesAt: Date | null;
-  submission: string;
-  submissionDeadline: Date | null;
-};
+type OpenMeeting = BandMeeting & { slug: string };
 
-/** The band for a meeting still to come: one button to its Registration page (fees, deadlines, register and submit, as
- * the old site had it), with the deadlines while they are open. */
+/** The band for a meeting still to come: one button to its Registration page (fees, dates, register and submit, as
+ * the old site had it). */
 export function UpcomingBand({ meeting }: { meeting: OpenMeeting }) {
-  const registerOpen = meeting.registration === "open";
-  const submitOpen = meeting.submission === "open";
   return (
     <MeetingBand
       meeting={meeting}
@@ -93,10 +76,6 @@ export function UpcomingBand({ meeting }: { meeting: OpenMeeting }) {
           {PAGES.registration.name}
         </ButtonLink>
       }
-      deadlines={[
-        { label: "Abstracts due", at: submitOpen ? meeting.submissionDeadline : null },
-        { label: "Registration closes", at: registerOpen ? meeting.registrationClosesAt : null },
-      ]}
     />
   );
 }
