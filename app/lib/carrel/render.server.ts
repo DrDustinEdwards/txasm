@@ -23,7 +23,7 @@ export const versionedPath = (row: Pick<MediaRow, "key" | "sha256">) =>
  * and placeholder the img carries) and its media options (the srcset, the AVIF and WebP sources and the link to the
  * original). A src that is not a library file is refused, which refuses the render.
  */
-async function libraryImages(env: Env, body: string) {
+async function libraryImages(env: Env, body: string, use: "content" | "card") {
   const rows = new Map(
     (await getCarrelMedia(env).many([...keysAtAddresses(body, MEDIA_ADDRESS)])).map((row) => [
       row.key,
@@ -45,7 +45,7 @@ async function libraryImages(env: Env, body: string) {
         placeholder: row.placeholder,
         color: row.color,
       },
-      "content",
+      use,
     );
   return {
     async resolveImage(src: string) {
@@ -83,8 +83,9 @@ async function libraryImages(env: Env, body: string) {
 }
 
 /** Prelum's render without math (`$` is text, so no KaTeX in the upload), loaded on first use so the public routes never parse it. */
-// The home page opens with the meeting band, whose picture is the page's largest (home.tsx), so a picture in its body
-// is not loaded ahead of it.
+// The home page opens with the meeting band, whose picture is the page's largest (home.tsx), and its body's pictures
+// are a row of cards under it: none is loaded ahead of the band's, and none waits for layout on a wide screen, where
+// the row shows at once.
 export async function renderBody(
   env: Env,
   body: string,
@@ -92,14 +93,20 @@ export async function renderBody(
 ): Promise<{ html: string; renderVersion: string }> {
   const { render } = await import("@drdustinedwards/site-helpers/render/nomath");
   try {
-    const { resolveImage, media } = await libraryImages(env, body);
+    const home = slug === "home";
+    const { resolveImage, media } = await libraryImages(env, body, home ? "card" : "content");
     const out = await render({
       file: "page.md",
       body,
       resolveImage,
-      options: { assertSafe: true, media, ...(slug === "home" ? { priority: false } : {}) },
+      options: { assertSafe: true, media, ...(home ? { priority: false } : {}) },
     });
-    return { html: String(out.html), renderVersion: out.renderVersion };
+    const html = String(out.html);
+    return {
+      // Prelum has no "eager but not first": without the priority every picture is lazy.
+      html: home ? html.replaceAll(' loading="lazy"', ' loading="eager"') : html,
+      renderVersion: out.renderVersion,
+    };
   } catch (err) {
     throw new RefusedError(err instanceof Error ? err.message : "The page could not be rendered.");
   }

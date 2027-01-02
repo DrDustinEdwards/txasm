@@ -26,6 +26,12 @@ export const images = defineImages({
   uses: {
     // A picture in a page Carrel edits: the 48rem (768px) reading column (Capsomer's .cap-column data-width="reading").
     content: { layout: "constrained", width: 768 },
+    // A picture in the home page's body: a card in a row of three on a wide screen (home-officers.css).
+    card: {
+      layout: "constrained",
+      width: 384,
+      sizes: "(min-width: 60rem) 24rem, (min-width: 34rem) 50vw, 100vw",
+    },
   },
 });
 
