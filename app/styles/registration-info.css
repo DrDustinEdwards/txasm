@@ -28,7 +28,6 @@
     padding: var(--space-6);
   }
 }
-/* A closed button's reason sits beside it. */
 .ri-action {
   display: flex;
   flex-wrap: wrap;
@@ -42,17 +41,11 @@
   padding: 0;
   list-style: none;
 }
-/* The two cards beside the fees share the fee card's height between them. */
+/* Beside the fees: abstract submission takes the height sponsorship leaves, and sponsorship is as small as it can be. */
 .ri-side {
   display: grid;
-  grid-auto-rows: 1fr;
+  grid-template-rows: 1fr auto;
   gap: var(--space-5);
-}
-.ri-side .ri-part {
-  justify-content: center;
-}
-.ri-side .ri-action {
-  margin-block-start: 0;
 }
 .ri-organizers {
   display: grid;
@@ -129,6 +122,15 @@
   font-weight: var(--weight-semibold);
 }
 .cap-date-step-flag {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* A closed button's reason is for screen readers: the page's dates already say when it opens. */
+.ri-action .cap-btn-reason {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;

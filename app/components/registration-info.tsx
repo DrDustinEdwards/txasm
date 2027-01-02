@@ -11,7 +11,7 @@ import { RichText } from "capsomer/react/trusted-html";
 import { wrapRendered } from "@drdustinedwards/site-helpers/stored-render";
 import { KeyDates } from "~/components/key-dates";
 import { MeetingBand } from "~/components/meeting-band";
-import { DATE_MEDIUM, refundSentence } from "~/lib/format";
+import { DATE_MEDIUM } from "~/lib/format";
 import { mapHref } from "~/lib/meeting-display";
 import type { RegistrationInfo as Info } from "~/lib/registration-info.server";
 import { PAGES } from "~/lib/page-names";
@@ -111,7 +111,9 @@ export function RegistrationInfo({ meeting, page }: Info) {
             <FeeTable fees={meeting.fees} addons={meeting.addons} />
           ) : null}
           {meeting.refundsEndAt ? (
-            <p className="ri-note">{refundSentence(meeting.refundsEndAt)}</p>
+            <p className="ri-note">
+              Registration fees are not refunded after early registration ends.
+            </p>
           ) : null}
           {meeting.paymentInstructions ? (
             <p className="pay-instructions">{meeting.paymentInstructions}</p>
@@ -139,6 +141,7 @@ export function RegistrationInfo({ meeting, page }: Info) {
             <Title as="h2" id="ri-submit" size={4}>
               Abstract Submission
             </Title>
+            <p className="ri-note">{meeting.wordLimit} word limit</p>
             <div className="ri-action">
               {meeting.submission === "open" ? (
                 <ButtonLink to={`/submit/${meeting.slug}`} variant="primary" size="lg">
