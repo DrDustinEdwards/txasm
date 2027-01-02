@@ -69,11 +69,10 @@ export async function registrationInfo(
   preview: { slug: string; page: PublishedPage } | null,
 ) {
   const slug = registrationPageSlug(edition);
-  const [page, settings, allFees, topics, organizers] = await Promise.all([
+  const [page, settings, allFees, organizers] = await Promise.all([
     preview?.slug === slug ? preview.page : da.pages.published(slug),
     da.settings.get(),
     da.registrationCategories.listOpen(edition.id),
-    da.abstractCategories.listForSubmission(edition.id),
     da.roles.listOrganizers(edition.id),
   ]);
   const fees = allFees.filter(isAttendeeType);
@@ -95,7 +94,6 @@ export async function registrationInfo(
         ? onlinePayLabel(env, edition.isTest)
         : null,
       organizers,
-      topics: topics.map((topic) => topic.name),
       // Sponsor levels have their own page; Registration only points to it.
       hasSponsorLevels: allFees.some((fee) => fee.sponsor),
       calendarHref:
