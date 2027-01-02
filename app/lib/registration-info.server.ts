@@ -113,29 +113,18 @@ export async function registrationInfo(
   };
 }
 
-/** The next meeting's sponsor levels for the Sponsorship page, and its register page while registration is open; null
- * when there is no coming meeting or it offers no level. */
-export async function sponsorLevels(da: ReturnType<typeof getDataAccess>) {
+/** Where a sponsor registers for the next meeting: its register page, while registration is open and a sponsor level
+ * has room; null otherwise. The levels and their prices are the Sponsorship page's own text. */
+export async function sponsorRegisterHref(da: ReturnType<typeof getDataAccess>) {
   const [next] = await da.editions.listUpcoming();
   if (!next) return null;
   const edition = await da.editions.get(next.slug);
   const levels = (await da.registrationCategories.listOpen(edition.id)).filter(
     (fee) => fee.sponsor,
   );
-  if (levels.length === 0) return null;
-  return {
-    meeting: edition.name,
-    levels: levels.map((fee) => ({
-      id: fee.id,
-      label: fee.label,
-      description: fee.description,
-      price: fee.full ? "Full" : formatMoney(fee.priceCents, fee.currency),
-    })),
-    registerHref:
-      registrationWindow(edition) === "open" && levels.some((fee) => !fee.full)
-        ? `/meetings/${edition.slug}/register`
-        : null,
-  };
+  return registrationWindow(edition) === "open" && levels.some((fee) => !fee.full)
+    ? `/meetings/${edition.slug}/register`
+    : null;
 }
 
 export type RegistrationInfo = Awaited<ReturnType<typeof registrationInfo>>;

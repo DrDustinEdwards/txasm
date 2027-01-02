@@ -437,7 +437,7 @@ test("Registration names the meeting's chairs with mailto links, and has no bloc
   );
 });
 
-test("a sponsor level is made on the fees form, listed on Sponsorship with its register link, priced as a registration type, and kept off the Registration fees", async () => {
+test("a sponsor level is made on the fees form, reached from Sponsorship by its register link, priced as a registration type, and kept off the Registration fees", async () => {
   const React = await import("react");
   Object.assign(globalThis, { React });
   const { renderToStaticMarkup } = await import("react-dom/server");
@@ -445,11 +445,12 @@ test("a sponsor level is made on the fees form, listed on Sponsorship with its r
   const route = await import("../app/routes/sponsorship");
   const { getDataAccess } = await import("../app/lib/data-access");
   const { parseFee } = await import("../app/lib/registration-form.server");
-  const { registrationInfo, sponsorLevels } = await import("../app/lib/registration-info.server");
+  const { registrationInfo, sponsorRegisterHref } =
+    await import("../app/lib/registration-info.server");
   const env = workerEnv as unknown as Env;
   const da = getDataAccess(env);
   const admin = { userId: "admin", grants: [{ role: "admin", editionId: null }] } as never;
-  assert.equal(await sponsorLevels(da), null);
+  assert.equal(await sponsorRegisterHref(da), null);
 
   const form = new FormData();
   for (const [name, value] of Object.entries({ kind: "sponsor", label: "Gold", fee: "500" }))
@@ -468,8 +469,8 @@ test("a sponsor level is made on the fees form, listed on Sponsorship with its r
     ["Student"],
   );
 
-  const sponsors = await sponsorLevels(da);
-  const loaderData = { html: "<p>Benefits</p>", renderVersion: 0, action: null, sponsors };
+  const registerHref = await sponsorRegisterHref(da);
+  const loaderData = { html: "<p>Benefits</p>", renderVersion: 0, action: null, registerHref };
   const Stub = createRoutesStub([
     {
       path: "/",
@@ -478,7 +479,7 @@ test("a sponsor level is made on the fees form, listed on Sponsorship with its r
   ]);
   assert.match(
     renderToStaticMarkup(React.createElement(Stub)),
-    /Sponsor Levels.*Gold.*\$500.*href="\/meetings\/csv-2027\/register".*Register as a Sponsor/,
+    /href="\/meetings\/csv-2027\/register".*Register as a Sponsor.*Benefits/,
   );
 
   const reader = (await db
