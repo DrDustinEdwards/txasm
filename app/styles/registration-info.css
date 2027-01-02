@@ -11,9 +11,10 @@
   gap: var(--space-4);
   padding: var(--space-5);
   border: var(--line-w) solid var(--line);
-  border-block-start: 3px solid var(--primary);
   border-radius: var(--radius-m);
-  background: var(--surface);
+  /* The navy bar across the top is painted, not a border, as deep as the corner curve, so its lower edge is straight where the sides turn straight. */
+  background: linear-gradient(var(--primary) 0 var(--radius-m), var(--surface) 0);
+  background-origin: border-box;
 }
 @media (width >= 60rem) {
   .ri-columns {
