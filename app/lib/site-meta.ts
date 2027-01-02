@@ -117,6 +117,8 @@ export const ROBOTS_DISALLOW = [
   "/login",
   "/sign-in",
   "/signout",
+  // Starts and ends an admin's View As (routes/view-as.ts).
+  "/view-as",
 ];
 
 /**

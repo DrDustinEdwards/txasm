@@ -97,13 +97,6 @@ function Access({ row }: { row: Row }) {
       </Text>
     );
   }
-  if (state === "noAccount") {
-    return (
-      <Text size="small" tone="muted">
-        No account under this email yet. Ask them to sign in once, then give {grant} access.
-      </Text>
-    );
-  }
   return (
     <RowAction
       intent={state === "on" ? "removeAccess" : "giveAccess"}

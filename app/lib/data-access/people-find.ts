@@ -116,6 +116,51 @@ export async function personIdForEmail(db: DB, email: string): Promise<string | 
   return match ? topPersonId(db, match.personId) : null;
 }
 
+/** The person record each address is on file for (onFile, merges followed), keyed by the address. */
+export async function personsByAddress(db: DB, emails: string[]) {
+  const person = {
+    id: schema.person.id,
+    name: schema.person.displayName,
+    institution: schema.person.institution,
+    mergedIntoId: schema.person.mergedIntoId,
+  };
+  const addresses = emails.map((email) => email.trim().toLowerCase());
+  const rows = await db
+    .select({ email: schema.personEmail.email, ...person })
+    .from(schema.personEmail)
+    .innerJoin(schema.person, eq(schema.person.id, schema.personEmail.personId))
+    .where(and(inList(schema.personEmail.email, addresses), onFile));
+  const found = new Map<string, { id: string; name: string; institution: string | null }>();
+  for (const { email, ...row } of rows) {
+    const [top] = row.mergedIntoId
+      ? await db
+          .select(person)
+          .from(schema.person)
+          .where(eq(schema.person.id, await topPersonId(db, row.id)))
+      : [row];
+    if (top) found.set(email, top);
+  }
+  return found;
+}
+
+/**
+ * Each account row's name: the account's own, or else (an account made by a sign-in link has none) the name on the
+ * person record its address is on file for.
+ */
+export async function withNames<T extends { name: string | null; email: string }>(
+  db: DB,
+  rows: T[],
+): Promise<T[]> {
+  const nameless = rows.filter((row) => !row.name?.trim()).map((row) => row.email);
+  if (nameless.length === 0) return rows;
+  const people = await personsByAddress(db, nameless);
+  return rows.map((row) =>
+    row.name?.trim()
+      ? row
+      : { ...row, name: people.get(row.email.trim().toLowerCase())?.name ?? null },
+  );
+}
+
 /**
  * Every address an account may be said to own: the one it signed in with, and the addresses on its person's record that
  * are proved (filed by the system or confirmed). An imported address nobody confirmed is a claim, not a proof, and is

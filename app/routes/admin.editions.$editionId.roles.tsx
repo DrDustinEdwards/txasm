@@ -3,6 +3,10 @@ import { notifyRole } from "~/lib/notify.server";
 import { FormStatus, useActionStatus } from "capsomer/react/form-status";
 import { NativeSelect } from "capsomer/react/select-native";
 import { data, useActionData } from "react-router";
+import { Suspense, useState } from "react";
+import type { ComboboxOption } from "capsomer/react/combobox";
+import { ComboboxFreeText } from "~/components/lazy-combobox";
+import { joinParts } from "~/lib/format";
 import { ConfirmForm } from "~/components/confirm-form";
 import { AdminForm } from "~/components/admin-form";
 import { AddPanel, FormSection, useAddPanel, PanelButton } from "~/components/form-layout";
@@ -112,6 +116,48 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   return data({ error: "Unknown action." }, { status: 400 });
 }
 
+/** The person field: type a name or an address to find someone on file, or type a new address whole. */
+function PersonField({ editionId, error }: { editionId: string; error: string | undefined }) {
+  const [email, setEmail] = useState("");
+  const search = async (query: string, signal: AbortSignal): Promise<ComboboxOption[]> => {
+    const res = await fetch(
+      `/admin/editions/${editionId}/roles/people?q=${encodeURIComponent(query)}`,
+      { headers: { Accept: "application/json" }, signal },
+    );
+    if (!res.ok) throw new Error("search failed");
+    const { results } = (await res.json()) as {
+      results: { name: string | null; school: string | null; email: string }[];
+    };
+    return results.map((person) => ({
+      value: person.email,
+      label: person.name ?? person.email,
+      hint: joinParts([person.school, person.name ? person.email : null]) || undefined,
+    }));
+  };
+  const common = {
+    id: "email",
+    label: "Person or Email",
+    name: "email",
+    required: true,
+    error,
+    help: "The person is emailed that they have been given the role.",
+  };
+  return (
+    <Suspense
+      fallback={<TextField {...common} value={email} onChange={(e) => setEmail(e.target.value)} />}
+    >
+      <ComboboxFreeText
+        {...common}
+        value={email}
+        onValueChange={setEmail}
+        onPick={(option) => setEmail(option.value)}
+        search={search}
+        minSearchLength={2}
+      />
+    </Suspense>
+  );
+}
+
 export default function EditionRoles({ loaderData }: Route.ComponentProps) {
   const { edition, list, roles } = loaderData;
   const actionData = useActionData<typeof action>();
@@ -170,16 +216,7 @@ export default function EditionRoles({ loaderData }: Route.ComponentProps) {
           post={actionData}
         >
           <FormSection>
-            <TextField
-              id="email"
-              label="Email"
-              name="email"
-              type="email"
-              required
-              autoComplete="off"
-              help="The person is emailed that they have been given the role."
-              error={errorFor(errors, "email")}
-            />
+            <PersonField editionId={edition.id} error={errorFor(errors, "email")} />
             <Field label="Role" id="role">
               <NativeSelect
                 id="role"

@@ -201,6 +201,10 @@ export default [
     "routes/admin.editions.$editionId.program-document.download.tsx",
   ),
   route(
+    "admin/editions/:editionId/roles/people",
+    "routes/admin.editions.$editionId.roles.people.ts",
+  ),
+  route(
     "admin/editions/:editionId/registrations/export",
     "routes/admin.editions.$editionId.registrations.export.ts",
   ),
@@ -221,6 +225,8 @@ export default [
   route("media/*", "routes/media.$.ts"),
   route("documents/:document/inline", "routes/documents.$document.inline.ts"),
   route("documents/:document/download", "routes/documents.$document.download.ts"),
+  // Starts and ends an admin's View As (app/routes/view-as.ts).
+  route("view-as", "routes/view-as.ts"),
   route("api/institutions", "routes/api.institutions.ts"),
   route("api/auth/*", "routes/api.auth.$.ts"),
   // The admin API txasm Admin (mcp/) calls, behind its own bearer (app/lib/admin-api.server.ts).

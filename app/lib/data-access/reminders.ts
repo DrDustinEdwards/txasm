@@ -1,4 +1,5 @@
 import { and, asc, eq, inArray, isNull, ne, or } from "drizzle-orm";
+import { withNames } from "./people-find";
 import * as schema from "../../db/schema";
 import { isBlankDraft, submissionWindow } from "./abstract-rules";
 import { type Actor, type DB, ForbiddenError, isChair } from "./core";
@@ -143,7 +144,7 @@ export function createReminders(db: DB) {
                 .orderBy(asc(schema.user.email), asc(schema.abstract.title)),
             );
       const work = group(
-        rows,
+        await withNames(db, rows),
         await ownAbstractIds(db, actor, [...new Set(rows.map((r) => r.abstractId))]),
       );
       // Nobody is chased for an abstract they have since turned out to have written or mentored: they cannot send it.

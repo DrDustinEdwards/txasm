@@ -1,23 +1,14 @@
 import { Check, TextField } from "capsomer/react/field";
-import { lazy, Suspense, useState } from "react";
+import { Suspense, useState } from "react";
 import { joinParts } from "~/lib/format";
 import { Text } from "capsomer/react/text";
 import { Stack } from "capsomer/react/stack";
 import type { ComboboxOption } from "capsomer/react/combobox";
 import { Panel } from "capsomer/react/panel";
 import { SortableList, useRows } from "capsomer/react/sortable-list";
-// Capsomer's sortable list, combobox and listbox styles, loaded with the routes that use them rather
-// than on every page.
+// Capsomer's sortable list styles, loaded with the routes that use it rather than on every page.
 import "capsomer/sortable-list.css";
-import "capsomer/combobox.css";
-import "capsomer/listbox.css";
-
-// The institution box is Capsomer's combobox, built on Base UI (about 35 KB gzip), which nothing else on
-// the page needs before the page is in use: it loads in its own chunk, so the form's first load does
-// not wait for it. The server renders it whole; until the chunk arrives, hydration keeps that HTML.
-const ComboboxFreeText = lazy(() =>
-  import("capsomer/react/combobox").then((m) => ({ default: m.ComboboxFreeText })),
-);
+import { ComboboxFreeText } from "~/components/lazy-combobox";
 
 export interface InstitutionSuggestion {
   id: string;

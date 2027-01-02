@@ -2,6 +2,7 @@ import { and, asc, count, eq, sql } from "drizzle-orm";
 import { inList, runBatch } from "@dustinedwards/site-runtime/d1";
 import * as schema from "../../db/schema";
 import { ATTENDEE_LIMITS, EDITION_STATUSES } from "../vocab";
+import { isAttendeeType } from "../fee-types";
 import {
   type Actor,
   AlreadyExistsError,
@@ -78,9 +79,11 @@ export function registrationWindow(
  * The last day a registration fee is refunded: the branch keeps fees after the early registration deadline (the
  * treasurer's rule, 2026). With fees on different early dates, the latest one; null when no fee has an early price.
  */
-function refundDeadline(fees: Pick<Category, "kind" | "earlyUntil" | "active">[]): Date | null {
+function refundDeadline(
+  fees: (Pick<Category, "kind" | "earlyUntil" | "active"> & { sponsor?: boolean })[],
+): Date | null {
   const dates = fees
-    .filter((fee) => fee.kind === "attendance" && fee.active && fee.earlyUntil)
+    .filter((fee) => isAttendeeType(fee) && fee.active && fee.earlyUntil)
     .map((fee) => (fee.earlyUntil as Date).getTime());
   return dates.length > 0 ? new Date(Math.max(...dates)) : null;
 }
@@ -122,7 +125,7 @@ export async function placesTaken(db: DB, editionId: string): Promise<Map<string
  */
 export function refundsEndAt(
   settings: Pick<PlatformSettings, "refundsEndAtEarlyDeadline">,
-  fees: Pick<Category, "kind" | "earlyUntil" | "active">[],
+  fees: (Pick<Category, "kind" | "earlyUntil" | "active"> & { sponsor?: boolean })[],
 ): Date | null {
   return settings.refundsEndAtEarlyDeadline ? refundDeadline(fees) : null;
 }

@@ -5,11 +5,12 @@ import { MEETING_ZONE, MEETING_ZONE_NAME } from "~/lib/format";
 import { FieldPair, FormSection } from "~/components/form-layout";
 import { errorFor, type FieldError } from "~/lib/field-errors";
 import { SortOrderField } from "~/components/sort-order-field";
-import { REGISTRATION_KINDS, REGISTRATION_KIND_LABELS, type RegistrationKind } from "~/lib/vocab";
+import { FEE_TYPES, FEE_TYPE_LABELS, feeType, type RegistrationKind } from "~/lib/fee-types";
 import { NativeSelect } from "capsomer/react/select-native";
 
 interface Fee {
   kind: RegistrationKind;
+  sponsor?: boolean;
   label: string;
   description: string | null;
   amountCents: number;
@@ -38,10 +39,10 @@ export function FeeFields({
           <NativeSelect
             id="kind"
             name="kind"
-            defaultValue={fee?.kind ?? "attendance"}
-            options={REGISTRATION_KINDS.map((kind) => ({
+            defaultValue={fee ? feeType(fee) : "attendance"}
+            options={FEE_TYPES.map((kind) => ({
               value: kind,
-              label: REGISTRATION_KIND_LABELS[kind],
+              label: FEE_TYPE_LABELS[kind],
             }))}
           />
         </Field>

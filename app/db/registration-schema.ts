@@ -4,7 +4,9 @@ import { person } from "./people-schema";
 import { payment } from "./payment-schema";
 
 // Registration. A meeting defines its own fee types: "attendance" rows are what a person registers as (one each),
-// "addon" rows are extras they can add (a hotel room, a banquet guest). Money is whole cents.
+// "addon" rows are extras they can add (a hotel room, a banquet guest). A sponsor level is an "attendance" row marked
+// `sponsor`: registered as like any type, but listed on the Sponsorship page, not with the attendee fees. Money is
+// whole cents.
 
 export const registrationCategory = sqliteTable(
   "registration_category",
@@ -16,6 +18,7 @@ export const registrationCategory = sqliteTable(
     kind: text("kind", { enum: ["attendance", "addon"] })
       .notNull()
       .default("attendance"),
+    sponsor: integer("sponsor", { mode: "boolean" }).notNull().default(false),
     label: text("label").notNull(),
     description: text("description"),
     amountCents: integer("amount_cents").notNull(),

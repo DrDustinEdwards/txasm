@@ -19,6 +19,7 @@ import {
   getDataAccess,
   givesRoles,
   isAdmin,
+  isAdminAddress,
   isChair,
   isChairAnywhere,
   isJudgeAnywhere,
@@ -34,6 +35,8 @@ import { emailChangeEmail, magicLinkEmail, securityNoticeEmail, sendEmail } from
 import { siteNames } from "./site-names.server";
 import { EMAIL_CONFIRM_PATH } from "./site-meta";
 import { accessSignIn, adminAccessOk } from "./access.server";
+import type { ViewAs } from "./view-as";
+import { hasViewAsCookie, readViewAs } from "./view-as.server";
 import { FORM_LIMIT } from "./form.server";
 import { memberNext } from "./sign-in-next";
 import { EMAIL_CHANGE_EXPIRES_IN_SECONDS, EMAIL_CHANGE_EXPIRES_IN_WORDS } from "./vocab";
@@ -235,6 +238,8 @@ export interface SessionUser {
   id: string;
   email: string;
   name: string | null;
+  /** An admin seeing the site as a role (View As); absent on everyone else's session. */
+  viewAs?: ViewAs;
 }
 
 export interface AdminContext {
@@ -262,10 +267,10 @@ export interface ChairContext {
   actor: Actor;
 }
 
-// The session's user, or null when signed out, and also when auth is not configured yet (no secret) so public pages
+// The session, or null when signed out, and also when auth is not configured yet (no secret) so public pages
 // still render before cutover. A fault reading the session is thrown, not read as signed out: an outage must look
 // like one (an error page and a report), never like a sign-out that sends a signed-in person to the login page.
-export async function getSessionUser(request: Request): Promise<SessionUser | null> {
+export async function readSession(request: Request) {
   if (!env.BETTER_AUTH_SECRET) return null;
   // site-runtime sessionLookup: the request on a GET, so the session's last use and place move with it
   // (sessionDetails above), and always asResponse: false, without which Better Auth answers with a
@@ -276,9 +281,21 @@ export async function getSessionUser(request: Request): Promise<SessionUser | nu
     // as one (503 and Retry-After) by the code that knows a D1 error.
     throw error instanceof Error && error.cause instanceof Error ? error.cause : error;
   });
-  if (!session?.user) return null;
+  return session?.user ? session : null;
+}
+
+export async function getSessionUser(request: Request): Promise<SessionUser | null> {
+  const session = await readSession(request);
+  if (!session) return null;
   const { id, email, name } = session.user;
-  return { id, email, name: name ?? null };
+  const user: SessionUser = { id, email, name: name ?? null };
+  // View As counts only for an admin, and only where their own power would: on a request Access let through. Without
+  // Access the admin is themselves again, and the admin pages' guards send them through it.
+  if (hasViewAsCookie(request) && isAdminAddress(env, email)) {
+    const viewAs = await readViewAs(env, request, session.session.id);
+    if (viewAs && (await adminAccessOk(env, request))) user.viewAs = viewAs;
+  }
+  return user;
 }
 
 // The 403 for a signed-in user without the grant a page needs, logged as OWASP `authz_fail` with what was missing

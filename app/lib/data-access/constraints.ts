@@ -307,6 +307,12 @@ export const LATER_STEPS: LaterStep[] = [
     suffix: "",
     columns: { membership: null },
   },
+  {
+    file: "0118_sponsor_levels.sql",
+    flag: "--sponsor",
+    suffix: "_sponsor",
+    columns: { registration_category: ["sponsor"] },
+  },
 ];
 const inColumns = (columns: LaterColumns, rule: Rule) => {
   const later = columns[rule.table];

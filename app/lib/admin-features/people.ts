@@ -111,6 +111,11 @@ export const PEOPLE_SECTIONS: FeatureSection[] = [
         tag: "Admins",
       },
       {
+        name: "View As",
+        text: "An admin can see the site as a chair, reviewer, judge, or member of a meeting, from the account menu. Exit on the banner ends it.",
+        tag: "Admins",
+      },
+      {
         name: "Admin From Claude",
         text: "TXASM Admin, an MCP server, lets the main admin ask Claude what waits, check meetings and names to review, load the membership list, and email presenters their times. Every change shows a preview first.",
         tag: "Admins",

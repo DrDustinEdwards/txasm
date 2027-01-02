@@ -436,3 +436,68 @@ test("Registration names the meeting's chairs with mailto links, and has no bloc
     /Organizers.*Abe Quill <a href="mailto:abe@example\.com">abe@example\.com<\/a>.*Zed Quill <a href="mailto:zed@example\.com">/,
   );
 });
+
+test("a sponsor level is made on the fees form, listed on Sponsorship with its register link, priced as a registration type, and kept off the Registration fees", async () => {
+  const React = await import("react");
+  Object.assign(globalThis, { React });
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { createRoutesStub } = await import("react-router");
+  const route = await import("../app/routes/sponsorship");
+  const { getDataAccess } = await import("../app/lib/data-access");
+  const { parseFee } = await import("../app/lib/registration-form.server");
+  const { registrationInfo, sponsorLevels } = await import("../app/lib/registration-info.server");
+  const env = workerEnv as unknown as Env;
+  const da = getDataAccess(env);
+  const admin = { userId: "admin", grants: [{ role: "admin", editionId: null }] } as never;
+  assert.equal(await sponsorLevels(da), null);
+
+  const form = new FormData();
+  for (const [name, value] of Object.entries({ kind: "sponsor", label: "Gold", fee: "500" }))
+    form.set(name, value);
+  form.set("active", "on");
+  const gold = await da.registrationCategories.create(admin, EDITION, parseFee(form));
+  assert.deepEqual([gold.kind, gold.sponsor], ["attendance", true]);
+
+  const info = await registrationInfo(da, env, await da.editions.get("csv-2027"), null);
+  assert.deepEqual(
+    info.meeting.fees.map((fee) => fee.label),
+    ["Student"],
+  );
+  assert.deepEqual(
+    info.meeting.offers.map((offer) => offer.name),
+    ["Student"],
+  );
+
+  const sponsors = await sponsorLevels(da);
+  const loaderData = { html: "<p>Benefits</p>", renderVersion: 0, action: null, sponsors };
+  const Stub = createRoutesStub([
+    {
+      path: "/",
+      Component: () => React.createElement(route.default as never, { loaderData } as never),
+    },
+  ]);
+  assert.match(
+    renderToStaticMarkup(React.createElement(Stub)),
+    /Sponsor Levels.*Gold.*\$500.*href="\/meetings\/csv-2027\/register".*Register as a Sponsor/,
+  );
+
+  const reader = (await db
+    .prepare("SELECT id FROM user WHERE email = 'reader@example.com'")
+    .first<{ id: string }>())!;
+  const made = await da.registrations.register(
+    { userId: reader.id, grants: [] } as never,
+    EDITION,
+    {
+      categoryId: gold.id,
+      firstName: "Zed",
+      lastName: "Quillfeather",
+      email: "sponsor@example.com",
+      photoOk: true,
+    },
+  );
+  assert.equal(made.totalCents, 50000);
+  await assert.rejects(
+    db.prepare("UPDATE registration_category SET sponsor = 2 WHERE id = ?").bind(gold.id).run(),
+    /sponsor is one of 0, 1/,
+  );
+});

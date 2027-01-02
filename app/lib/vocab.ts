@@ -201,12 +201,6 @@ export const PRESENTATION_TYPE_LABELS: Record<PresentationType, string> = {
   poster: "Poster",
 };
 
-export const REGISTRATION_KINDS = ["attendance", "addon"] as const;
-export type RegistrationKind = (typeof REGISTRATION_KINDS)[number];
-export const REGISTRATION_KIND_LABELS: Record<RegistrationKind, string> = {
-  attendance: "Registration Type",
-  addon: "Add-On",
-};
 const PAYMENT_STATUSES = ["unpaid", "paid", "refunded", "waived"] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {

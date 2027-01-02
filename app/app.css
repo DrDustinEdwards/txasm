@@ -38,6 +38,8 @@
    same in both themes. */
 :root {
   --band: #0a2259;
+  /* A link reads the same whether or not it was opened (Dustin, 2027-01-01). */
+  --accent-visited: var(--accent-text);
 }
 
 /* Brand ink for the inline logos (BrandWordmark, BrandMark, BrandFooter): the
@@ -459,7 +461,13 @@ form .cap-grid {
   display: none;
 }
 
-/* The test-meeting notice under the public header (public.layout.tsx): a gap so it does not touch the header's rule. */
-[data-test-banner] {
+/* The test-meeting and View As notices under the public header (public.layout.tsx): a gap so they do not touch the
+   header's rule. */
+[data-test-banner],
+.txasm-page > [data-view-as] {
   padding-block-start: var(--space-4);
+}
+/* In the admin area the page already has its padding, so the notice lines up with the heading. */
+.cap-admin-page > [data-view-as] {
+  padding-inline: 0;
 }

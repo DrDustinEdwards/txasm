@@ -334,6 +334,7 @@ export function createTestMeetings(db: DB) {
           db.insert(schema.registrationCategory).values({
             editionId: id,
             kind: fee.kind,
+            sponsor: fee.sponsor,
             label: fee.label,
             description: fee.description,
             amountCents: fee.amountCents,

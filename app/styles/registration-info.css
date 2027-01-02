@@ -1,59 +1,67 @@
 /* Registration Information (routes/registration.tsx): the meeting under the title, then registration and abstract
    submission side by side on a wide screen, one above the other on a phone, as on the old site. */
-.ri-meeting {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-4);
-  margin: 0;
-  font-size: var(--title-5);
-  font-weight: var(--weight-semibold);
-  color: var(--text);
-}
-.ri-meeting > span {
-  font-weight: var(--weight-regular);
-  color: var(--muted);
-}
-.ri-address {
-  margin: 0;
-}
 .ri-columns {
   display: grid;
-  gap: var(--space-7);
+  gap: var(--space-5);
+}
+/* A card for each of the two things a visitor came to do, its one action at the foot so the two buttons line up. */
+.ri-part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: var(--line-w) solid var(--line);
+  border-radius: var(--radius-m);
+  /* The navy bar across the top is painted, not a border, as deep as the corner curve, so its lower edge is straight where the sides turn straight. */
+  background: linear-gradient(var(--primary) 0 var(--radius-m), var(--surface) 0);
+  background-origin: border-box;
 }
 @media (width >= 60rem) {
   .ri-columns {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    gap: var(--space-8);
+    gap: var(--space-6);
+  }
+  .ri-side {
+    gap: var(--space-6);
+  }
+  .ri-part {
+    padding: var(--space-6);
   }
 }
-.ri-part {
-  display: grid;
-  align-content: start;
-  gap: var(--space-4);
-  padding-block-start: var(--space-4);
-  border-block-start: 3px solid var(--primary);
-}
-.ri-dates {
-  display: grid;
-  gap: var(--space-1);
-  margin: 0;
-}
-.ri-dates > div {
+.ri-action {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 var(--space-4);
-}
-.ri-dates dt {
-  min-inline-size: 10rem;
-  color: var(--muted);
-}
-.ri-dates dd {
-  margin: 0;
-  font-weight: var(--weight-semibold);
+  align-items: center;
+  gap: var(--space-3);
+  margin-block-start: auto;
+  padding-block-start: var(--space-2);
 }
 .ri-names {
   margin: 0;
-  padding-inline-start: var(--space-5);
+  padding: 0;
+  list-style: none;
+}
+/* Beside the fees: abstract submission takes the height sponsorship leaves, and sponsorship is as small as it can be. */
+.ri-side {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: var(--space-5);
+}
+.ri-organizers {
+  display: grid;
+  gap: var(--space-3);
+}
+/* The dates run the page's whole width: every step but the last shares it evenly, and the last ends at the edge. */
+@container cap-date-timeline (inline-size >= 48rem) {
+  .cap-date-timeline-list {
+    display: flex;
+  }
+  .cap-date-step {
+    flex: 1 1 0;
+  }
+  .cap-date-step:last-child {
+    flex: 0 0 auto;
+  }
 }
 .ri-fees {
   inline-size: 100%;
@@ -102,4 +110,31 @@
 .ri-fees tbody th[scope="rowgroup"] {
   padding-block-start: var(--space-4);
   font-weight: var(--weight-semibold);
+}
+/* The next date is the highlighted one; its "Next" stays for screen readers only. */
+.cap-date-step[data-state="next"] .cap-date-step-date {
+  justify-self: start;
+  padding: 0 var(--space-2);
+  margin-inline-start: calc(-1 * var(--space-2));
+  border-radius: var(--radius-s);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: var(--weight-semibold);
+}
+.cap-date-step-flag {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* A closed button's reason is for screen readers: the page's dates already say when it opens. */
+.ri-action .cap-btn-reason {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

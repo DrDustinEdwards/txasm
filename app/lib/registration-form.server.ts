@@ -5,7 +5,7 @@ import type { FeeInput } from "./data-access/registration-fees";
 import type { RegistrationInput } from "./data-access/registrations";
 import type { ChangeInput, PersonInput } from "./data-access/registration-change-types";
 import { optionalId, parseDateTime, parseSortOrder } from "./form.server";
-import { REGISTRATION_KINDS, type RegistrationKind } from "./vocab";
+import { FEE_TYPES, type FeeType } from "./fee-types";
 
 const field = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
 
@@ -38,8 +38,8 @@ export const parseTotalAdjustment = (form: FormData) => ({
 });
 
 export function parseFee(form: FormData): FeeInput {
-  const kind = field(form, "kind") as RegistrationKind;
-  if (!REGISTRATION_KINDS.includes(kind)) throw new ValidationError("Choose a kind.");
+  const kind = field(form, "kind") as FeeType;
+  if (!FEE_TYPES.includes(kind)) throw new ValidationError("Choose a kind.");
   const capacity = field(form, "capacity");
   return {
     kind,

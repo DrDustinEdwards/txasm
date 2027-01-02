@@ -7,6 +7,7 @@ import { cloudflareContext } from "@dustinedwards/site-runtime/context";
 import { getActor, getDataAccess, isAdmin } from "./data-access";
 import { getSessionUser, requireAdminAccess, withAccess } from "./auth.server";
 import {
+  cookieValue,
   isTestLinkPath,
   meetingRefOf,
   TEST_PAGE_HEADERS,
@@ -17,15 +18,6 @@ import {
 export const testMeetingContext = createContext<{ id: string; slug: string; name: string } | null>(
   null,
 );
-
-/** One cookie's value from a Cookie header. */
-export function cookieValue(header: string | null, name: string): string | null {
-  for (const part of (header ?? "").split(";")) {
-    const at = part.indexOf("=");
-    if (at > 0 && part.slice(0, at).trim() === name) return part.slice(at + 1).trim();
-  }
-  return null;
-}
 
 const isAdminPath = (request: Request) => new URL(request.url).pathname.startsWith("/admin/");
 

@@ -8,6 +8,7 @@ import * as schema from "../../db/schema";
 import { STUDENT_LEVELS, type AbstractFormat, type StudentLevel } from "../vocab";
 import { type DB, DeadlinePassedError } from "./core";
 import { type EntryFacts, type JudgeFacts, pairKey } from "./judging-model";
+import { withNames } from "./people-find";
 
 export interface CompetitionEntry extends EntryFacts {
   code: string | null;
@@ -157,7 +158,7 @@ export async function loadJudgesAndFormer(db: DB, editionId: string): Promise<Ju
     .select({ id: schema.judgeAssignment.judgeId })
     .from(schema.judgeAssignment)
     .where(eq(schema.judgeAssignment.editionId, editionId));
-  const rows = await db
+  const found = await db
     .select({
       userId: schema.user.id,
       grantId: schema.roleGrant.id,
@@ -194,6 +195,7 @@ export async function loadJudgesAndFormer(db: DB, editionId: string): Promise<Ju
     )
     .where(or(isNotNull(schema.roleGrant.id), inArray(schema.user.id, onEntries)))
     .orderBy(asc(schema.user.email));
+  const rows = await withNames(db, found);
   const identities = await identitiesOf(
     db,
     rows.map((row) => row.email),

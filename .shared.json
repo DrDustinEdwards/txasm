@@ -3,6 +3,7 @@
     "skip": ["public/pdfjs-*/**", "public/pagedjs/**", "scripts/seed-data/**"]
   },
   "tokens": {
-    "--text": "app/lib/cover.ts styles the PDF cover, a print document that does not load app.css or Capsomer"
+    "--text": "app/lib/cover.ts styles the PDF cover, a print document that does not load app.css or Capsomer",
+    "--accent-visited": "app/app.css: txasm links read the same opened or not (Dustin, 2027-01-01); moves to Capsomer's site-txasm.css with its next release"
   }
 }
