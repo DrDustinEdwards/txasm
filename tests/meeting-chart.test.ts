@@ -49,12 +49,20 @@ test("the finding is one short line: the total and the span of meetings", () => 
   assert.equal(chart.options.alt, chart.finding);
 });
 
-test("the drawn chart shows its Sound, Range and Download controls as icons", () => {
+test("the drawn chart shows its Sound and Download controls as icons", () => {
   const chart = abstractMixChart([
     mix(2024, "spring", 9, 79),
     mix(2024, "fall", 10, 118),
     mix(2025, "spring", 14, 78),
   ])!;
   const html = barChart({ ...chart.options, width: 640, height: 320 });
-  assert.match(html, /data-enarratio-icon-controls/);
+  for (const name of ["Sound", "Download"]) {
+    assert.match(
+      html,
+      new RegExp(
+        `<svg[^>]*enarratio-icon(?:(?!</svg>).)*</svg><span class="enarratio-label">${name}<`,
+        "s",
+      ),
+    );
+  }
 });
