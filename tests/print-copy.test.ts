@@ -51,6 +51,8 @@ test("a book's headings are Title Case and an oral or a poster takes the vocabul
   const cover = html.slice(0, html.indexOf("</section>"));
   assert.doesNotMatch(cover, /class="page-mark"/);
   assert.match(cover, />Sample Camp<[\s\S]*>Sample City, TX</);
+  // A family name with a digit in it is only valid quoted: unquoted, the cover's serif lines fell back to the system's.
+  assert.doesNotMatch(html, /font-family="Source Serif 4"/);
   assert.doesNotMatch(html, /Author index/);
   assert.match(html, /class="presentation">Poster</);
   assert.match(html, /class="presentation">Oral</);
