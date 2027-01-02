@@ -32,3 +32,19 @@ test("the sitemap and llms.txt list /abstracts and a meeting known only from its
       );
   }
 });
+
+test("the sitemap lists the library pictures a published page shows", async () => {
+  await db
+    .prepare(
+      "UPDATE page SET html = '<img src=\"/media/2027/0123456789-poster.webp\" alt=\"Posters\">', published_at = 1700000000000 WHERE slug = 'home'",
+    )
+    .run();
+  const { loader } = await import("../app/routes/sitemap");
+  const body = await (
+    await (loader as (a: never) => Promise<Response>)(ctx("/sitemap.xml"))
+  ).text();
+  assert.ok(
+    body.includes(`<image:loc>${SITE_ORIGIN}/media/2027/0123456789-poster.webp</image:loc>`),
+    body.slice(0, 600),
+  );
+});
