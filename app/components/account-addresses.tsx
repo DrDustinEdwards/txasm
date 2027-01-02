@@ -97,7 +97,8 @@ export function AddressesPanel({
           <FormStatus status={status} />
         </IntentForm>
         <Text size="small" tone="muted">
-          Addresses are never shown on a public page. What is linked to your record is on{" "}
+          Addresses are never shown on a public page, except a meeting chair's sign-in address on
+          its Registration page. What is linked to your record is on{" "}
           <Link to="/my/record">My Record</Link>.
         </Text>
       </Stack>

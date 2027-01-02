@@ -60,8 +60,25 @@ export function createRoles(db: DB) {
         .orderBy(asc(schema.roleGrant.role), asc(schema.user.email));
     },
 
+    // A meeting's chairs as its public Registration page names them, its organizers: in the Roles page's order, by
+    // address. No actor: anyone may read the page.
+    async listOrganizers(editionId: string) {
+      return db
+        .select({ id: schema.user.id, name: schema.user.name, email: schema.user.email })
+        .from(schema.roleGrant)
+        .innerJoin(schema.user, eq(schema.roleGrant.userId, schema.user.id))
+        .where(
+          and(
+            eq(schema.roleGrant.editionId, editionId),
+            eq(schema.roleGrant.status, "active"),
+            eq(schema.roleGrant.role, "chair"),
+          ),
+        )
+        .orderBy(asc(schema.user.email));
+    },
+
     // The people who hold an active reviewer grant for the meeting, for the chair who assigns them. A chair reads this and
-    // nothing else of the roster: chairs and their email addresses stay with the admins.
+    // nothing else of the roster: the rest of it stays with the admins.
     async listReviewersForEdition(actor: Actor, editionId: string) {
       if (!isChair(actor, editionId)) throw new ForbiddenError();
       return db

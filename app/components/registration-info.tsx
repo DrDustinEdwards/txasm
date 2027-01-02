@@ -218,6 +218,22 @@ export function RegistrationInfo({ meeting, page }: Info) {
         </section>
       </div>
 
+      {meeting.organizers.length > 0 ? (
+        <section className="ri-part" aria-labelledby="ri-organizers">
+          <Title as="h2" id="ri-organizers" size={4}>
+            Organizers
+          </Title>
+          <ul className="ri-names">
+            {meeting.organizers.map((person) => (
+              <li key={person.id}>
+                {person.name ? `${person.name} ` : null}
+                <a href={`mailto:${person.email}`}>{person.email}</a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       {page ? (
         <RichText
           className="page-prose ri-prose"
